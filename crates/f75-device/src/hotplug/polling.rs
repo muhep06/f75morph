@@ -1,13 +1,12 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::Sender;
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use hidapi::HidApi;
 
-use super::HotplugEvent;
+use super::{HotplugEvent, Sink};
 use crate::discovery::{Link, find};
 
 const INTERVAL: Duration = Duration::from_secs(2);
@@ -18,7 +17,7 @@ pub struct Poller {
 }
 
 impl Poller {
-    pub fn start(tx: Sender<HotplugEvent>) -> Self {
+    pub fn start(sink: Sink) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&stop);
         let thread = thread::spawn(move || {
@@ -32,9 +31,7 @@ impl Poller {
                     .map(|&l| HotplugEvent::Arrived(l))
                     .chain(known.difference(&now).map(|&l| HotplugEvent::Left(l)));
                 for event in events {
-                    if tx.send(event).is_err() {
-                        return;
-                    }
+                    sink(event);
                 }
                 known = now;
                 thread::sleep(INTERVAL);

@@ -137,7 +137,10 @@ fn main() -> Result<()> {
         }
         Command::Watch { mode } => {
             let (tx, rx) = mpsc::channel();
-            let _watcher = hotplug::watch(tx).context("starting device watcher")?;
+            let _watcher = hotplug::watch(move |e| {
+                let _ = tx.send(e);
+            })
+            .context("starting device watcher")?;
             output::line(&format!(
                 "watching; target mode {:?} (Ctrl+C to stop)",
                 Mode::from(mode)

@@ -4,7 +4,6 @@
 )]
 
 use std::ffi::c_void;
-use std::sync::mpsc::Sender;
 
 use tracing::warn;
 use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
@@ -15,7 +14,7 @@ use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
 };
 use windows_sys::core::GUID;
 
-use super::HotplugEvent;
+use super::{HotplugEvent, Sink};
 use crate::discovery::Link;
 use crate::error::DeviceError;
 
@@ -38,16 +37,19 @@ fn link_from_symbolic_name(name: &str) -> Option<Link> {
 
 pub struct Registration {
     handle: HCMNOTIFICATION,
-    context: *mut Sender<HotplugEvent>,
+    context: *mut Sink,
 }
 
 // SAFETY: the handle is only used to unregister, and the context is only read by the OS
 // callback; both are valid from any thread.
 unsafe impl Send for Registration {}
+// SAFETY: `Registration` exposes no `&self` methods; shared references cannot touch either
+// pointer.
+unsafe impl Sync for Registration {}
 
 impl Registration {
-    pub fn new(tx: Sender<HotplugEvent>) -> Result<Self, DeviceError> {
-        let context = Box::into_raw(Box::new(tx));
+    pub fn new(sink: Sink) -> Result<Self, DeviceError> {
+        let context = Box::into_raw(Box::new(sink));
         let filter = CM_NOTIFY_FILTER {
             cbSize: u32::try_from(size_of::<CM_NOTIFY_FILTER>()).unwrap_or(u32::MAX),
             Flags: 0,
@@ -106,8 +108,8 @@ unsafe extern "system" fn callback(
     if context.is_null() || data.is_null() {
         return 0;
     }
-    // SAFETY: `context` is the `Sender` boxed in `Registration::new`, alive until unregistered.
-    let tx = unsafe { &*context.cast::<Sender<HotplugEvent>>() };
+    // SAFETY: `context` is the `Sink` boxed in `Registration::new`, alive until unregistered.
+    let sink = unsafe { &*context.cast::<Sink>() };
     // SAFETY: for device-interface filters the OS passes a CM_NOTIFY_EVENT_DATA of `size`
     // bytes whose SymbolicLink is a NUL-terminated UTF-16 string inside that buffer.
     let name = unsafe { symbolic_link(data, size) };
@@ -119,8 +121,7 @@ unsafe extern "system" fn callback(
         CM_NOTIFY_ACTION_DEVICEINTERFACEREMOVAL => HotplugEvent::Left(link),
         _ => return 0,
     };
-    // A closed receiver just means nobody is listening any more.
-    let _ = tx.send(event);
+    sink(event);
     0
 }
 

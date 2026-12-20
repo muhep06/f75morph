@@ -3,8 +3,6 @@
 //! Windows uses the OS notification API. Other platforms poll the HID device list (no
 //! traffic to the keyboard) until their native watchers are written.
 
-use std::sync::mpsc::Sender;
-
 use crate::discovery::Link;
 use crate::error::DeviceError;
 
@@ -21,6 +19,9 @@ pub enum HotplugEvent {
     Left(Link),
 }
 
+/// Called from an OS thread; keep it short (e.g. forward into a channel).
+type Sink = Box<dyn Fn(HotplugEvent) + Send + Sync>;
+
 /// Events stop when this is dropped.
 pub struct Watcher {
     #[cfg(windows)]
@@ -29,10 +30,13 @@ pub struct Watcher {
     _inner: polling::Poller,
 }
 
-pub fn watch(tx: Sender<HotplugEvent>) -> Result<Watcher, DeviceError> {
+pub fn watch(
+    on_event: impl Fn(HotplugEvent) + Send + Sync + 'static,
+) -> Result<Watcher, DeviceError> {
+    let sink: Sink = Box::new(on_event);
     #[cfg(windows)]
-    let inner = windows::Registration::new(tx)?;
+    let inner = windows::Registration::new(sink)?;
     #[cfg(not(windows))]
-    let inner = polling::Poller::start(tx);
+    let inner = polling::Poller::start(sink);
     Ok(Watcher { _inner: inner })
 }
