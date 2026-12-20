@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/f75-protocol"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/OWNER/f75morph"
+keywords = ["aula", "f75", "keyboard", "hid", "kvm"]
+categories = ["hardware-support", "command-line-utilities"]
+
+[workspace.dependencies]
+thiserror = "2"
+proptest = "1"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "warn"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"
+print_stdout = "warn"
+indexing_slicing = "warn"
+cast_possible_truncation = "warn"
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
