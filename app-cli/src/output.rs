@@ -60,5 +60,7 @@ pub fn auto_status(status: &Status) {
         }
         Status::GaveUp { link, error } => println!("{link:?}: gave up ({error})"),
         Status::Disconnected(link) => println!("{link:?}: disconnected"),
+        Status::Observed { link, mode } => println!("{link:?}: mode {mode:?}"),
+        Status::Unreachable(error) => println!("no keyboard answered ({error})"),
     }
 }

@@ -1,4 +1,5 @@
-//! Applies this computer's mode whenever the keyboard connects.
+//! Applies this computer's mode whenever the keyboard connects, and serves manual
+//! requests. All device traffic of a running app goes through this one thread.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -11,11 +12,12 @@ use tracing::{debug, info, warn};
 use crate::discovery::{Link, find, open};
 use crate::error::DeviceError;
 use crate::hotplug::HotplugEvent;
-use crate::mode::{Outcome, set_mode};
+use crate::mode::{Outcome, read_mode, set_mode};
 
 #[derive(Debug, Clone, Copy)]
 pub struct AutoConfig {
     pub target: Mode,
+    pub enabled: bool,
     /// Lets all HID collections of a new connection finish appearing.
     pub settle: Duration,
     /// A sleeping keyboard stays enumerated but does not answer; keep retrying.
@@ -28,6 +30,7 @@ impl AutoConfig {
     pub const fn for_target(target: Mode) -> Self {
         Self {
             target,
+            enabled: true,
             settle: Duration::from_millis(1500),
             retry_every: Duration::from_secs(5),
             give_up_after: Duration::from_secs(120),
@@ -35,11 +38,37 @@ impl AutoConfig {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Control {
+    Device(HotplugEvent),
+    SetTarget(Mode),
+    SetEnabled(bool),
+    /// Manual switch; works even when automatic mode is off.
+    ApplyNow(Mode),
+    Refresh,
+    Shutdown,
+}
+
 #[derive(Debug)]
 pub enum Status {
-    Applied { link: Link, outcome: Outcome },
-    Retrying { link: Link, error: DeviceError },
-    GaveUp { link: Link, error: DeviceError },
+    Applied {
+        link: Link,
+        outcome: Outcome,
+    },
+    Observed {
+        link: Link,
+        mode: Option<Mode>,
+    },
+    Retrying {
+        link: Link,
+        error: DeviceError,
+    },
+    GaveUp {
+        link: Link,
+        error: DeviceError,
+    },
+    /// A manual request found no keyboard that answered.
+    Unreachable(DeviceError),
     Disconnected(Link),
 }
 
@@ -48,101 +77,188 @@ struct Pending {
     deadline: Instant,
 }
 
-/// Runs until the event sender is dropped.
-pub fn run(
-    config: &AutoConfig,
-    events: &Receiver<HotplugEvent>,
-    mut on_status: impl FnMut(Status),
-) {
-    let mut pending: HashMap<Link, Pending> = HashMap::new();
-    let mut connected: HashSet<Link> = HashSet::new();
-    let start = Instant::now();
-    if let Ok(api) = HidApi::new() {
-        for found in find(&api) {
-            connected.insert(found.link);
-            schedule(&mut pending, found.link, start, config);
-        }
-    }
+struct Service<F> {
+    config: AutoConfig,
+    pending: HashMap<Link, Pending>,
+    connected: HashSet<Link>,
+    /// The keyboard uses one link at a time; try the last one that answered first.
+    last_good: Option<Link>,
+    on_status: F,
+}
+
+/// Runs until `Shutdown` arrives or every sender is dropped.
+pub fn run(config: AutoConfig, controls: &Receiver<Control>, on_status: impl FnMut(Status)) {
+    let mut service = Service {
+        config,
+        pending: HashMap::new(),
+        connected: HashSet::new(),
+        last_good: None,
+        on_status,
+    };
+    service.scan();
 
     loop {
         let now = Instant::now();
-        let wait = pending
+        let wait = service
+            .pending
             .values()
             .map(|p| p.due.saturating_duration_since(now))
             .min()
             .unwrap_or(Duration::from_secs(3600));
-        match events.recv_timeout(wait) {
-            Ok(HotplugEvent::Arrived(link)) => {
-                connected.insert(link);
-                schedule(&mut pending, link, Instant::now(), config);
+        match controls.recv_timeout(wait) {
+            Ok(Control::Shutdown) | Err(RecvTimeoutError::Disconnected) => return,
+            Ok(control) => service.handle(control),
+            Err(RecvTimeoutError::Timeout) => {}
+        }
+        service.process_due();
+    }
+}
+
+impl<F: FnMut(Status)> Service<F> {
+    fn scan(&mut self) {
+        let Ok(api) = HidApi::new() else { return };
+        for found in find(&api) {
+            self.connected.insert(found.link);
+        }
+        self.schedule_all(Instant::now());
+    }
+
+    fn handle(&mut self, control: Control) {
+        match control {
+            Control::Device(HotplugEvent::Arrived(link)) => {
+                self.connected.insert(link);
+                self.schedule(link, Instant::now() + self.config.settle);
             }
             // Each HID collection reports its own removal; announce the link only once,
             // after its last collection is gone.
-            Ok(HotplugEvent::Left(link)) => {
-                if connected.contains(&link) && !is_present(link) {
-                    connected.remove(&link);
-                    pending.remove(&link);
-                    on_status(Status::Disconnected(link));
+            Control::Device(HotplugEvent::Left(link)) => {
+                if self.connected.contains(&link) && !is_present(link) {
+                    self.connected.remove(&link);
+                    self.pending.remove(&link);
+                    if self.last_good == Some(link) {
+                        self.last_good = None;
+                    }
+                    (self.on_status)(Status::Disconnected(link));
+                    // A receiver that stayed plugged in raises no event when the keyboard
+                    // moves back to it (e.g. Bluetooth -> 2.4G), so look there ourselves.
+                    self.schedule_all(Instant::now() + self.config.settle);
                 }
             }
-            Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => return,
+            Control::SetTarget(mode) => {
+                self.config.target = mode;
+                if self.config.enabled {
+                    self.schedule_all(Instant::now());
+                }
+            }
+            Control::SetEnabled(enabled) => {
+                self.config.enabled = enabled;
+                if enabled {
+                    self.schedule_all(Instant::now());
+                }
+            }
+            Control::ApplyNow(mode) => self.manual(Some(mode)),
+            Control::Refresh => self.manual(None),
+            Control::Shutdown => {}
         }
-        process_due(&mut pending, config, &mut on_status);
+    }
+
+    /// A due link is switched to the target when automatic mode is on, and only read
+    /// (for the status display) when it is off.
+    fn schedule_all(&mut self, due: Instant) {
+        let links: Vec<Link> = self.connected.iter().copied().collect();
+        for link in links {
+            self.schedule(link, due);
+        }
+    }
+
+    fn schedule(&mut self, link: Link, due: Instant) {
+        debug!(?link, "apply scheduled");
+        self.pending.insert(
+            link,
+            Pending {
+                due,
+                deadline: due + self.config.give_up_after,
+            },
+        );
+    }
+
+    fn candidates(&self) -> Vec<Link> {
+        let mut links: Vec<Link> = self.last_good.into_iter().collect();
+        links.extend(
+            self.connected
+                .iter()
+                .filter(|&&l| Some(l) != self.last_good),
+        );
+        links
+    }
+
+    /// `Some(mode)` switches, `None` only reads.
+    fn manual(&mut self, target: Option<Mode>) {
+        let mut last_error = DeviceError::NotFound;
+        for link in self.candidates() {
+            match manual_on(link, target) {
+                Ok(status) => {
+                    self.last_good = Some(link);
+                    (self.on_status)(status);
+                    return;
+                }
+                Err(error) => last_error = error,
+            }
+        }
+        (self.on_status)(Status::Unreachable(last_error));
+    }
+
+    fn process_due(&mut self) {
+        let now = Instant::now();
+        let due: Vec<Link> = self
+            .pending
+            .iter()
+            .filter(|(_, p)| p.due <= now)
+            .map(|(&l, _)| l)
+            .collect();
+        let target = self.config.enabled.then_some(self.config.target);
+        for link in due {
+            match manual_on(link, target) {
+                Ok(status) => {
+                    info!(?link, ?status, "keyboard answered");
+                    self.last_good = Some(link);
+                    // Only one link can be live, so the others would just time out.
+                    self.pending.clear();
+                    (self.on_status)(status);
+                    return;
+                }
+                Err(error) => {
+                    let Some(p) = self.pending.get_mut(&link) else {
+                        continue;
+                    };
+                    if now >= p.deadline {
+                        warn!(?link, %error, "giving up");
+                        self.pending.remove(&link);
+                        (self.on_status)(Status::GaveUp { link, error });
+                    } else {
+                        debug!(?link, %error, "will retry");
+                        p.due = now + self.config.retry_every;
+                        (self.on_status)(Status::Retrying { link, error });
+                    }
+                }
+            }
+        }
     }
 }
 
-fn schedule(pending: &mut HashMap<Link, Pending>, link: Link, now: Instant, config: &AutoConfig) {
-    debug!(?link, "connection seen");
-    pending.insert(
-        link,
-        Pending {
-            due: now + config.settle,
-            deadline: now + config.give_up_after,
-        },
-    );
-}
-
-fn process_due(
-    pending: &mut HashMap<Link, Pending>,
-    config: &AutoConfig,
-    on_status: &mut impl FnMut(Status),
-) {
-    let now = Instant::now();
-    let due: Vec<Link> = pending
-        .iter()
-        .filter(|(_, p)| p.due <= now)
-        .map(|(&l, _)| l)
-        .collect();
-    for link in due {
-        match apply(link, config.target) {
-            Ok(outcome) => {
-                info!(?link, ?outcome, "mode applied");
-                pending.remove(&link);
-                on_status(Status::Applied { link, outcome });
-            }
-            Err(error) => {
-                let Some(p) = pending.get_mut(&link) else {
-                    continue;
-                };
-                if now >= p.deadline {
-                    warn!(?link, %error, "giving up");
-                    pending.remove(&link);
-                    on_status(Status::GaveUp { link, error });
-                } else {
-                    debug!(?link, %error, "will retry");
-                    p.due = now + config.retry_every;
-                    on_status(Status::Retrying { link, error });
-                }
-            }
-        }
-    }
-}
-
-fn apply(link: Link, target: Mode) -> Result<Outcome, DeviceError> {
+fn manual_on(link: Link, target: Option<Mode>) -> Result<Status, DeviceError> {
     let api = HidApi::new()?;
     let mut transport = open(&api, link)?;
-    set_mode(&mut transport, target, false)
+    Ok(match target {
+        Some(mode) => Status::Applied {
+            link,
+            outcome: set_mode(&mut transport, mode, false)?,
+        },
+        None => Status::Observed {
+            link,
+            mode: read_mode(&mut transport)?,
+        },
+    })
 }
 
 fn is_present(link: Link) -> bool {
