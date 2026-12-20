@@ -1,0 +1,23 @@
+[package]
+name = "f75morph-cli"
+description = "Command-line tool for f75morph: read and switch the AULA F75 Win/Mac mode."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "f75morph"
+path = "src/main.rs"
+
+[dependencies]
+f75-device.workspace = true
+f75-protocol.workspace = true
+hidapi.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

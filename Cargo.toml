@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/f75-protocol", "crates/f75-device"]
+members = ["crates/f75-protocol", "crates/f75-device", "app-cli"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,9 +13,13 @@ categories = ["hardware-support", "command-line-utilities"]
 
 [workspace.dependencies]
 f75-protocol = { path = "crates/f75-protocol" }
+f75-device = { path = "crates/f75-device" }
 thiserror = "2"
+anyhow = "1"
 hidapi = "2"
+clap = { version = "4", features = ["derive"] }
 tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 proptest = "1"
 
 [workspace.lints.rust]
