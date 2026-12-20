@@ -1,0 +1,25 @@
+# Build output
+/target/
+node_modules/
+dist/
+app/src-tauri/gen/
+
+# Local tooling and assistant settings (CLAUDE.md is tracked on purpose)
+.claude/
+
+# Research artifacts that must never be published:
+# USB captures can contain keystrokes from any device on the bus,
+# dumps and backups contain vendor data or personal keyboard settings.
+*.pcap
+*.pcapng
+*.bin
+backup/
+backups/
+fwdump/
+capture/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
