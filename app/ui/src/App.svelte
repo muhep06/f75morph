@@ -20,7 +20,7 @@
 </script>
 
 <main>
-  <StatusCard state={store.state} {t} onrefresh={store.refresh} />
+  <StatusCard state={store.state} {t} refreshing={store.refreshing} onrefresh={store.refresh} />
 
   <section class="card">
     <ModePicker

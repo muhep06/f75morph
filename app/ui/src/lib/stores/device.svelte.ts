@@ -8,6 +8,8 @@ export class DeviceStore {
   autostart = $state(false);
   /** The mode being written to the keyboard; the window is locked until it is confirmed. */
   applying = $state<ModeDto | null>(null);
+  /** A read that changes nothing would otherwise give no sign that it happened. */
+  refreshing = $state(false);
   error = $state<AppError | null>(null);
   #retry: (() => Promise<void>) | null = null;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -15,6 +17,7 @@ export class DeviceStore {
   async init(): Promise<void> {
     await device.onState((s) => {
       this.state = s;
+      this.refreshing = false;
       if (this.applying && (s.mode === this.applying || s.problem || !s.link)) this.#done();
     });
     await this.#call(async () => {
@@ -49,7 +52,11 @@ export class DeviceStore {
       this.autostart = await device.setAutostart(enabled);
     });
 
-  refresh = () => this.#call(() => device.refresh());
+  refresh = () => {
+    this.refreshing = true;
+    setTimeout(() => (this.refreshing = false), APPLY_TIMEOUT_MS);
+    return this.#call(() => device.refresh());
+  };
 
   dismiss = () => {
     this.error = null;
@@ -75,6 +82,7 @@ export class DeviceStore {
         await action();
       } catch (e) {
         this.error = toAppError(e);
+        this.refreshing = false;
         this.#done();
       }
     };

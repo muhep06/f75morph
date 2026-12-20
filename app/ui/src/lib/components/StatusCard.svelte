@@ -1,14 +1,16 @@
 <script lang="ts">
   import type { DeviceState } from '../ipc/device';
   import type { Messages } from '../i18n';
+  import ProgressRing from './ProgressRing.svelte';
 
   interface Props {
     state: DeviceState | null;
     t: Messages;
+    refreshing: boolean;
     onrefresh: () => void;
   }
 
-  let { state, t, onrefresh }: Props = $props();
+  let { state, t, refreshing, onrefresh }: Props = $props();
 
   const linkText = $derived(state?.link ? t.link[state.link] : t.status.notConnected);
   const modeText = $derived(
@@ -26,7 +28,11 @@
 <section class="card" aria-labelledby="status-heading">
   <div class="row">
     <h2 id="status-heading">{t.status.heading}</h2>
-    <button type="button" class="link" onclick={onrefresh}>{t.status.refresh}</button>
+    {#if refreshing}
+      <ProgressRing label={t.status.refresh} />
+    {:else}
+      <button type="button" class="link" onclick={onrefresh}>{t.status.refresh}</button>
+    {/if}
   </div>
   <p class="value" aria-live="polite">{linkText}</p>
   <!-- One line for mode or problem, so the window never changes height. -->
@@ -50,6 +56,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    min-height: 28px;
   }
   h2 {
     font-size: 0.85rem;
