@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="left"><rect width="32" height="64"/></clipPath>
+    <clipPath id="right"><rect x="32" width="32" height="64"/></clipPath>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#151a24"/>
+  <rect x="8" y="5" width="48" height="45" rx="10" fill="#2a3347"/>
+  <g fill="none" stroke-width="8">
+    <g clip-path="url(#left)" stroke="#f2f4f8">
+      <polyline points="20 40 20 16 26 22" stroke-linecap="square" stroke-linejoin="miter"/>
+      <polyline points="26 22 32 28 44 16" stroke-linecap="butt" stroke-linejoin="round"/>
+    </g>
+    <polyline clip-path="url(#right)" points="20 40 20 16 32 28 44 16 44 40" stroke="#4cc2ff" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,3 +1,4 @@
+use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Runtime};
@@ -103,7 +104,7 @@ pub fn build<R: Runtime>(
         ],
     )?;
 
-    let mut builder = TrayIconBuilder::with_id("main")
+    let builder = TrayIconBuilder::with_id("main")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .tooltip(t.tooltip(state))
@@ -118,10 +119,7 @@ pub fn build<R: Runtime>(
                 core::show_settings(tray.app_handle());
             }
         });
-    if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
-    }
-    let tray = builder.build(app)?;
+    let tray = with_icon(builder)?.build(app)?;
 
     app.manage(Handles {
         tray,
@@ -188,4 +186,18 @@ pub fn show_autostart<R: Runtime>(app: &AppHandle<R>, enabled: bool) {
     if let Some(h) = app.try_state::<Handles<R>>() {
         let _ = h.autostart.set_checked(enabled);
     }
+}
+
+/// macOS draws menu bar icons as templates in the system's colour; elsewhere the small
+/// app icon carries its own dark keycap, so it reads on light and dark taskbars alike.
+fn with_icon<R: Runtime>(builder: TrayIconBuilder<R>) -> tauri::Result<TrayIconBuilder<R>> {
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .icon(Image::from_bytes(include_bytes!(
+            "../icons/tray-template.png"
+        ))?)
+        .icon_as_template(true);
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.icon(Image::from_bytes(include_bytes!("../icons/32x32.png"))?);
+    Ok(builder)
 }
