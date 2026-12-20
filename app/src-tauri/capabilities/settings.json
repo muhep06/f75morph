@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "settings-window",
+  "description": "The settings window: device state, mode target and autostart only.",
+  "windows": [
+    "settings"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-get-state",
+    "allow-set-target",
+    "allow-set-auto",
+    "allow-switch-now",
+    "allow-refresh",
+    "allow-get-autostart",
+    "allow-set-autostart",
+    "allow-window-material"
+  ]
+}

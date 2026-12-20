@@ -1,0 +1,100 @@
+//! f75morph tray app.
+
+mod commands;
+mod core;
+mod dto;
+mod error;
+mod i18n;
+mod settings;
+mod tray;
+mod window;
+mod worker;
+
+use tauri::{AppHandle, Manager, WindowEvent};
+use tauri_specta::{Builder, collect_commands, collect_events};
+use tracing_subscriber::EnvFilter;
+
+use crate::core::Core;
+use crate::settings::Store;
+use crate::worker::Worker;
+
+/// Passed by the login item: start in the tray without opening the window.
+const HIDDEN_ARG: &str = "--hidden";
+
+fn specta_builder() -> Builder<tauri::Wry> {
+    Builder::<tauri::Wry>::new()
+        .commands(collect_commands![
+            commands::get_state,
+            commands::set_target,
+            commands::set_auto,
+            commands::switch_now,
+            commands::refresh,
+            commands::get_autostart,
+            commands::set_autostart,
+            window::window_material,
+        ])
+        .events(collect_events![dto::DeviceState])
+}
+
+pub fn run() -> Result<(), tauri::Error> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
+        .init();
+
+    let builder = specta_builder();
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            core::show_settings(app);
+        }))
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .args([HIDDEN_ARG])
+                .build(),
+        )
+        .invoke_handler(builder.invoke_handler())
+        .setup(move |app| {
+            builder.mount_events(app)?;
+            setup(app.handle())?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closing the window only hides it; the tray keeps running.
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
+        .run(tauri::generate_context!())
+}
+
+fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let store = Store::new(&app.path().app_config_dir()?);
+    let settings = store.load();
+    let handle = app.clone();
+    let worker = Worker::start(settings, move |state| core::publish(&handle, state));
+    let initial = worker.state();
+    app.manage(Core::new(worker, store, settings));
+    window::create(app)?;
+    let autostart = core::autostart(app).unwrap_or(false);
+    tray::build(app, &initial, autostart)?;
+    if !std::env::args().any(|a| a == HIDDEN_ARG) {
+        core::show_settings(app);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    /// Regenerates the frontend's typed IPC bindings; the generated file is committed.
+    #[test]
+    fn export_typescript_bindings() {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ui/src/lib/ipc/bindings.ts");
+        super::specta_builder()
+            .export(specta_typescript::Typescript::default(), &path)
+            .expect("export bindings");
+    }
+}
