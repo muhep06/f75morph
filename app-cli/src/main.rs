@@ -4,9 +4,12 @@ mod output;
 
 use std::fs;
 use std::path::PathBuf;
+use std::sync::mpsc;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
+use f75_device::auto::{self, AutoConfig};
+use f75_device::hotplug;
 use f75_device::{Link, Outcome, Transport, find, open, set_mode};
 use f75_protocol::Mode;
 use hidapi::HidApi;
@@ -41,6 +44,8 @@ enum Command {
     },
     /// Save the 128-byte settings block to a file.
     Backup { file: PathBuf },
+    /// Keep running and apply MODE every time the keyboard connects to this computer.
+    Watch { mode: ModeArg },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -129,6 +134,17 @@ fn main() -> Result<()> {
                 "saved settings from {link:?} to {}",
                 file.display()
             ));
+        }
+        Command::Watch { mode } => {
+            let (tx, rx) = mpsc::channel();
+            let _watcher = hotplug::watch(tx).context("starting device watcher")?;
+            output::line(&format!(
+                "watching; target mode {:?} (Ctrl+C to stop)",
+                Mode::from(mode)
+            ));
+            auto::run(&AutoConfig::for_target(mode.into()), &rx, |s| {
+                output::auto_status(&s);
+            });
         }
     }
     Ok(())

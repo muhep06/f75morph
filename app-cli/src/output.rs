@@ -3,6 +3,7 @@
     reason = "the single place where the CLI prints results"
 )]
 
+use f75_device::auto::Status;
 use f75_device::{Found, Link, Outcome};
 use f75_protocol::{ConfigBlock, Connection, Mode};
 
@@ -48,5 +49,16 @@ fn outcome_line(link: Link, outcome: Outcome) {
         Outcome::AlreadySet(m) => println!("already in {m:?} mode ({link:?}); nothing written"),
         Outcome::Changed { from, to } => println!("{from:?} -> {to:?} ({link:?}), verified"),
         Outcome::WouldChange { from, to } => println!("would switch {from:?} -> {to:?} ({link:?})"),
+    }
+}
+
+pub fn auto_status(status: &Status) {
+    match status {
+        Status::Applied { link, outcome } => outcome_line(*link, *outcome),
+        Status::Retrying { link, error } => {
+            println!("{link:?}: not answering yet ({error}); retrying");
+        }
+        Status::GaveUp { link, error } => println!("{link:?}: gave up ({error})"),
+        Status::Disconnected(link) => println!("{link:?}: disconnected"),
     }
 }
