@@ -1,6 +1,6 @@
 use std::ffi::CString;
 
-use hidapi::{DeviceInfo, HidApi};
+use hidapi::{DeviceInfo, HidApi, HidDevice};
 use tracing::debug;
 
 use crate::error::DeviceError;
@@ -72,6 +72,28 @@ pub fn find(api: &HidApi) -> Vec<Found> {
                 path: info.path().to_owned(),
             })
         })
+        .collect()
+}
+
+/// macOS opens HID devices exclusively by default, which would lock out the notice
+/// listener's second handle on the same collection.
+pub fn hid_api() -> Result<HidApi, DeviceError> {
+    let api = HidApi::new()?;
+    #[cfg(target_os = "macos")]
+    api.set_open_exclusive(false);
+    Ok(api)
+}
+
+/// Raw handles on every vendor collection of `link`. The wired link talks through
+/// feature reports and has none.
+pub(crate) fn open_vendor(api: &HidApi, link: Link) -> Vec<HidDevice> {
+    if link == Link::Wired {
+        return Vec::new();
+    }
+    find(api)
+        .into_iter()
+        .filter(|f| f.link == link)
+        .filter_map(|f| api.open_path(&f.path).ok())
         .collect()
 }
 

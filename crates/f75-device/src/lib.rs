@@ -3,6 +3,7 @@ pub mod discovery;
 pub mod error;
 pub mod hotplug;
 pub mod mode;
+mod notify;
 pub mod transport;
 mod vendor;
 mod wired;

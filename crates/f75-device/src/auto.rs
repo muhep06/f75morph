@@ -6,13 +6,19 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use f75_protocol::Mode;
-use hidapi::HidApi;
 use tracing::{debug, info, warn};
 
-use crate::discovery::{Link, find, open};
+use crate::discovery::{Link, find, hid_api, open};
 use crate::error::DeviceError;
 use crate::hotplug::HotplugEvent;
 use crate::mode::{Outcome, read_mode, set_mode};
+use crate::notify::Listeners;
+
+/// Lets a quick Fn+E, Fn+W settle into one read.
+const NOTICE_DELAY: Duration = Duration::from_millis(300);
+/// The keyboard may also announce changes made by our own writes; those need no read.
+const OWN_ECHO: Duration = Duration::from_secs(1);
+const POLL_EVERY: Duration = Duration::from_millis(200);
 
 #[derive(Debug, Clone, Copy)]
 pub struct AutoConfig {
@@ -83,6 +89,11 @@ struct Service<F> {
     connected: HashSet<Link>,
     /// The keyboard uses one link at a time; try the last one that answered first.
     last_good: Option<Link>,
+    listeners: Listeners,
+    /// Links that announced a change, with when to read them. Fn shortcuts are only
+    /// shown, never undone: automatic mode acts on connections alone.
+    observe: HashMap<Link, Instant>,
+    quiet_until: Instant,
     on_status: F,
 }
 
@@ -93,30 +104,40 @@ pub fn run(config: AutoConfig, controls: &Receiver<Control>, on_status: impl FnM
         pending: HashMap::new(),
         connected: HashSet::new(),
         last_good: None,
+        listeners: Listeners::default(),
+        observe: HashMap::new(),
+        quiet_until: Instant::now(),
         on_status,
     };
     service.scan();
 
     loop {
         let now = Instant::now();
-        let wait = service
+        let mut wait = service
             .pending
             .values()
-            .map(|p| p.due.saturating_duration_since(now))
+            .map(|p| p.due)
+            .chain(service.observe.values().copied())
+            .map(|due| due.saturating_duration_since(now))
             .min()
             .unwrap_or(Duration::from_secs(3600));
+        if !service.listeners.is_empty() {
+            wait = wait.min(POLL_EVERY);
+        }
         match controls.recv_timeout(wait) {
             Ok(Control::Shutdown) | Err(RecvTimeoutError::Disconnected) => return,
             Ok(control) => service.handle(control),
             Err(RecvTimeoutError::Timeout) => {}
         }
+        service.poll_notices();
         service.process_due();
+        service.process_observe();
     }
 }
 
 impl<F: FnMut(Status)> Service<F> {
     fn scan(&mut self) {
-        let Ok(api) = HidApi::new() else { return };
+        let Ok(api) = hid_api() else { return };
         for found in find(&api) {
             self.connected.insert(found.link);
         }
@@ -135,6 +156,8 @@ impl<F: FnMut(Status)> Service<F> {
                 if self.connected.contains(&link) && !is_present(link) {
                     self.connected.remove(&link);
                     self.pending.remove(&link);
+                    self.observe.remove(&link);
+                    self.listeners.remove(link);
                     if self.last_good == Some(link) {
                         self.last_good = None;
                     }
@@ -196,9 +219,8 @@ impl<F: FnMut(Status)> Service<F> {
     fn manual(&mut self, target: Option<Mode>) {
         let mut last_error = DeviceError::NotFound;
         for link in self.candidates() {
-            match manual_on(link, target) {
+            match self.talk(link, target) {
                 Ok(status) => {
-                    self.last_good = Some(link);
                     (self.on_status)(status);
                     return;
                 }
@@ -218,10 +240,9 @@ impl<F: FnMut(Status)> Service<F> {
             .collect();
         let target = self.config.enabled.then_some(self.config.target);
         for link in due {
-            match manual_on(link, target) {
+            match self.talk(link, target) {
                 Ok(status) => {
                     info!(?link, ?status, "keyboard answered");
-                    self.last_good = Some(link);
                     // Only one link can be live, so the others would just time out.
                     self.pending.clear();
                     (self.on_status)(status);
@@ -244,10 +265,55 @@ impl<F: FnMut(Status)> Service<F> {
             }
         }
     }
+    /// Every exchange with the keyboard goes through here, so the notice listeners can
+    /// throw away what it echoed back to us.
+    fn talk(&mut self, link: Link, target: Option<Mode>) -> Result<Status, DeviceError> {
+        let result = manual_on(link, target);
+        if result.is_ok() {
+            self.last_good = Some(link);
+            self.listeners.ensure(link);
+        }
+        self.listeners.drain();
+        self.quiet_until = Instant::now() + OWN_ECHO;
+        result
+    }
+
+    fn poll_notices(&mut self) {
+        let changed = self.listeners.poll();
+        let now = Instant::now();
+        if now < self.quiet_until {
+            return;
+        }
+        for link in changed {
+            debug!(?link, "keyboard reported a settings change");
+            self.observe.insert(link, now + NOTICE_DELAY);
+        }
+    }
+
+    fn process_observe(&mut self) {
+        let now = Instant::now();
+        let due: Vec<Link> = self
+            .observe
+            .iter()
+            .filter(|&(_, &at)| at <= now)
+            .map(|(&l, _)| l)
+            .collect();
+        for link in due {
+            self.observe.remove(&link);
+            // A scheduled apply reads the mode anyway.
+            if self.pending.contains_key(&link) {
+                continue;
+            }
+            match self.talk(link, None) {
+                Ok(status) => (self.on_status)(status),
+                Err(error) => debug!(?link, %error, "could not read after a notice"),
+            }
+        }
+    }
 }
 
 fn manual_on(link: Link, target: Option<Mode>) -> Result<Status, DeviceError> {
-    let api = HidApi::new()?;
+    let api = hid_api()?;
     let mut transport = open(&api, link)?;
     Ok(match target {
         Some(mode) => Status::Applied {
@@ -262,5 +328,5 @@ fn manual_on(link: Link, target: Option<Mode>) -> Result<Status, DeviceError> {
 }
 
 fn is_present(link: Link) -> bool {
-    HidApi::new().is_ok_and(|api| find(&api).iter().any(|f| f.link == link))
+    hid_api().is_ok_and(|api| find(&api).iter().any(|f| f.link == link))
 }
