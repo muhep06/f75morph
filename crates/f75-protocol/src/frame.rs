@@ -8,6 +8,8 @@ pub const PAYLOAD_MAX: usize = 14;
 
 const HEADER_LEN: usize = 5;
 const CHECKSUM_INDEX: usize = FRAME_LEN - 1;
+/// First payload byte of the `Notify` frame sent after an Fn shortcut changed a setting.
+const SETTINGS_CHANGED: u8 = 0x07;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
@@ -142,6 +144,12 @@ impl Frame {
     pub fn payload(&self) -> &[u8] {
         self.payload.get(..usize::from(self.len)).unwrap_or(&[])
     }
+
+    /// The notice carries no values; read the settings block to learn what changed.
+    #[must_use]
+    pub fn is_settings_changed(&self) -> bool {
+        self.command() == Some(Command::Notify) && self.payload().first() == Some(&SETTINGS_CHANGED)
+    }
 }
 
 fn checksum(frame: &[u8; FRAME_LEN]) -> u8 {
@@ -171,6 +179,17 @@ mod tests {
         let decoded = Frame::decode(&f.encode()).expect("decodes");
         assert_eq!(decoded, f);
         assert_eq!(decoded.payload(), &[1, 2, 3]);
+    }
+
+    #[test]
+    fn recognises_settings_changed_notice() {
+        let mut bytes = [0u8; FRAME_LEN];
+        bytes[..6].copy_from_slice(&[0x13, 0x0a, 0x01, 0x00, 0x04, 0x07]);
+        bytes[19] = 0x29;
+        let frame = Frame::decode(&bytes).expect("captured frame decodes");
+        assert!(frame.is_settings_changed());
+        let reply = Frame::new(Command::ReadConfig, 1, 0, &[0x07]).expect("valid");
+        assert!(!reply.is_settings_changed());
     }
 
     #[test]
