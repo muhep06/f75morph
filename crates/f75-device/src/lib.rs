@@ -1,3 +1,4 @@
+pub mod auto;
 pub mod discovery;
 pub mod error;
 pub mod hotplug;
