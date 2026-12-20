@@ -17,6 +17,8 @@ pub struct Text {
     cable: &'static str,
 }
 
+pub const APP_NAME: &str = "F75 Morph";
+
 const EN: Text = Text {
     this_computer: "This computer",
     auto_mode: "Automatic mode",
@@ -82,5 +84,9 @@ impl Text {
             (None, None) => self.unknown_mode,
         };
         format!("F75 · {} · {detail}", self.link(link))
+    }
+
+    pub fn tooltip(&self, state: &DeviceState) -> String {
+        format!("{APP_NAME}\n{}", self.status(state))
     }
 }

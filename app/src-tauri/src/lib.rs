@@ -1,4 +1,4 @@
-//! f75morph tray app.
+//! F75 Morph tray app.
 
 mod commands;
 mod core;

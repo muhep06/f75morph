@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "f75morph",
+  "productName": "F75 Morph",
   "identifier": "io.github.f75morph",
   "build": {
     "frontendDist": "../ui/dist",

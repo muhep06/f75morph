@@ -9,7 +9,7 @@ pub struct Material(pub bool);
 
 pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::default())
-        .title("f75morph")
+        .title("F75 Morph")
         .inner_size(420.0, 560.0)
         .resizable(false)
         .maximizable(false)

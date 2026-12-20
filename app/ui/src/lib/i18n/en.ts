@@ -1,5 +1,5 @@
 export const en = {
-  title: 'f75morph',
+  title: 'F75 Morph',
   unofficial: 'Unofficial tool, not affiliated with AULA.',
   status: {
     heading: 'Keyboard',

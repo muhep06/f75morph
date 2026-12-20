@@ -106,7 +106,7 @@ pub fn build<R: Runtime>(
     let mut builder = TrayIconBuilder::with_id("main")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .tooltip(t.status(state))
+        .tooltip(t.tooltip(state))
         .on_menu_event(|app, event| on_menu_event(app, &event))
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -177,7 +177,7 @@ pub fn show_state<R: Runtime>(app: &AppHandle<R>, state: &DeviceState) {
     let t = i18n::current();
     let text = t.status(state);
     let _ = h.status.set_text(&text);
-    let _ = h.tray.set_tooltip(Some(&text));
+    let _ = h.tray.set_tooltip(Some(t.tooltip(state)));
     for (mode, item) in &h.targets {
         let _ = item.set_checked(state.target == *mode);
     }

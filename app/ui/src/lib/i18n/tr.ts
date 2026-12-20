@@ -1,7 +1,7 @@
 import type { Messages } from './en';
 
 export const tr: Messages = {
-  title: 'f75morph',
+  title: 'F75 Morph',
   unofficial: 'Resmi olmayan araç, AULA ile bağlantısı yoktur.',
   status: {
     heading: 'Klavye',
