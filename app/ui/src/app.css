@@ -12,6 +12,9 @@
   --accent: #005fb8;
   /* Text and glyphs drawn on an accent fill (toggle knob, radio dot), as in WinUI. */
   --on-accent: #ffffff;
+  /* Opaque layers that must stay readable over the transparent window material. */
+  --solid: #f9f9f9;
+  --scrim: rgb(0 0 0 / 30%);
   --control-stroke: rgb(0 0 0 / 61%);
   --danger: #c42b1c;
   --focus: #005fb8;
@@ -43,6 +46,8 @@
     --border: rgb(0 0 0 / 20%);
     --accent: #60cdff;
     --on-accent: #000000;
+    --solid: #2c2c2c;
+    --scrim: rgb(0 0 0 / 50%);
     --control-stroke: rgb(255 255 255 / 60%);
     --danger: #ff99a4;
     --focus: #60cdff;

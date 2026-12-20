@@ -2,11 +2,11 @@
   interface Props {
     label: string;
     checked: boolean;
-    disabled: boolean;
+    disabled?: boolean;
     ontoggle: (checked: boolean) => void;
   }
 
-  let { label, checked, disabled, ontoggle }: Props = $props();
+  let { label, checked, disabled = false, ontoggle }: Props = $props();
 </script>
 
 <label class="switch">

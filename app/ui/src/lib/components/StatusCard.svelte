@@ -5,11 +5,10 @@
   interface Props {
     state: DeviceState | null;
     t: Messages;
-    busy: boolean;
     onrefresh: () => void;
   }
 
-  let { state, t, busy, onrefresh }: Props = $props();
+  let { state, t, onrefresh }: Props = $props();
 
   const linkText = $derived(state?.link ? t.link[state.link] : t.status.notConnected);
   const modeText = $derived(
@@ -27,9 +26,7 @@
 <section class="card" aria-labelledby="status-heading">
   <div class="row">
     <h2 id="status-heading">{t.status.heading}</h2>
-    <button type="button" class="link" onclick={onrefresh} disabled={busy}
-      >{t.status.refresh}</button
-    >
+    <button type="button" class="link" onclick={onrefresh}>{t.status.refresh}</button>
   </div>
   <p class="value" aria-live="polite">{linkText}</p>
   <!-- One line for mode or problem, so the window never changes height. -->
@@ -85,9 +82,5 @@
     color: var(--accent);
     cursor: pointer;
     padding: var(--space-1);
-  }
-  .link:disabled {
-    color: var(--muted);
-    cursor: default;
   }
 </style>

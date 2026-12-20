@@ -18,10 +18,11 @@ export const en = {
   },
   auto: 'Automatic mode',
   switchNow: 'Switch now',
+  applying: 'Applying…',
   autostart: 'Start at login',
-  working: 'Applying…',
   error: 'Something went wrong: {message}',
   retry: 'Retry',
+  close: 'Close',
 };
 
 export type Messages = typeof en;

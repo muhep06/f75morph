@@ -1,57 +1,84 @@
 import { device, toAppError, type AppError, type DeviceState, type ModeDto } from '../ipc/device';
 
-type Action = () => Promise<unknown>;
+/** A write that never reports back (unplugged mid-switch) must not lock the window forever. */
+const APPLY_TIMEOUT_MS = 15_000;
 
 export class DeviceStore {
   state = $state<DeviceState | null>(null);
   autostart = $state(false);
-  busy = $state(false);
+  /** The mode being written to the keyboard; the window is locked until it is confirmed. */
+  applying = $state<ModeDto | null>(null);
   error = $state<AppError | null>(null);
-  #lastAction: Action | null = null;
+  #retry: (() => Promise<void>) | null = null;
+  #timer: ReturnType<typeof setTimeout> | undefined;
 
   async init(): Promise<void> {
     await device.onState((s) => {
       this.state = s;
-      this.busy = false;
+      if (this.applying && (s.mode === this.applying || s.problem || !s.link)) this.#done();
     });
-    await this.#run(async () => {
+    await this.#call(async () => {
       this.state = await device.getState();
       this.autostart = await device.getAutostart();
     });
   }
 
-  setTarget = (mode: ModeDto) =>
-    this.#run(async () => {
+  setTarget = (mode: ModeDto) => {
+    const s = this.state;
+    if (s?.autoEnabled && s.link && s.mode !== mode) this.#begin(mode);
+    return this.#call(async () => {
       this.state = await device.setTarget(mode);
     });
+  };
 
-  setAuto = (enabled: boolean) =>
-    this.#run(async () => {
+  setAuto = (enabled: boolean) => {
+    const s = this.state;
+    if (enabled && s?.link && s.mode !== s.target) this.#begin(s.target);
+    return this.#call(async () => {
       this.state = await device.setAuto(enabled);
     });
+  };
+
+  switchNow = (mode: ModeDto) => {
+    this.#begin(mode);
+    return this.#call(() => device.switchNow(mode));
+  };
 
   setAutostart = (enabled: boolean) =>
-    this.#run(async () => {
+    this.#call(async () => {
       this.autostart = await device.setAutostart(enabled);
     });
 
-  /** The device's verified answer clears `busy` when it arrives as an event. */
-  switchNow = (mode: ModeDto) => this.#run(() => device.switchNow(mode), true);
+  refresh = () => this.#call(() => device.refresh());
 
-  refresh = () => this.#run(() => device.refresh(), true);
-
-  retry = () => (this.#lastAction ? this.#run(this.#lastAction) : Promise.resolve());
-
-  async #run(action: Action, waitForDevice = false): Promise<void> {
-    this.#lastAction = action;
+  dismiss = () => {
     this.error = null;
-    this.busy = true;
-    try {
-      await action();
-      if (!waitForDevice) this.busy = false;
-    } catch (e) {
-      this.error = toAppError(e);
-      this.busy = false;
-    }
+  };
+
+  retry = () => this.#retry?.() ?? Promise.resolve();
+
+  #begin(mode: ModeDto): void {
+    this.applying = mode;
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => this.#done(), APPLY_TIMEOUT_MS);
+  }
+
+  #done(): void {
+    this.applying = null;
+    clearTimeout(this.#timer);
+  }
+
+  async #call(action: () => Promise<unknown>): Promise<void> {
+    const run = async () => {
+      this.error = null;
+      try {
+        await action();
+      } catch (e) {
+        this.error = toAppError(e);
+        this.#done();
+      }
+    };
+    this.#retry = run;
+    await run();
   }
 }

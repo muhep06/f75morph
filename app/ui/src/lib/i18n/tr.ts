@@ -20,8 +20,9 @@ export const tr: Messages = {
   },
   auto: 'Otomatik mod',
   switchNow: 'Şimdi geç',
+  applying: 'Uygulanıyor…',
   autostart: 'Açılışta başlat',
-  working: 'Uygulanıyor…',
   error: 'Bir sorun oluştu: {message}',
   retry: 'Tekrar dene',
+  close: 'Kapat',
 };

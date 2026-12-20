@@ -1,14 +1,17 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import Applying from './lib/components/Applying.svelte';
   import ModePicker from './lib/components/ModePicker.svelte';
   import StatusCard from './lib/components/StatusCard.svelte';
   import SwitchButtons from './lib/components/SwitchButtons.svelte';
   import Switch from './lib/components/Switch.svelte';
+  import Toast from './lib/components/Toast.svelte';
   import { format, pickMessages } from './lib/i18n';
   import { DeviceStore } from './lib/stores/device.svelte';
 
   const t = pickMessages(navigator.language);
   const store = new DeviceStore();
+  const errorText = $derived(store.error ? format(t.error, { message: store.error.message }) : '');
 
   onMount(() => {
     document.documentElement.lang = navigator.language;
@@ -17,21 +20,21 @@
 </script>
 
 <main>
-  <StatusCard state={store.state} {t} busy={store.busy} onrefresh={store.refresh} />
+  <StatusCard state={store.state} {t} onrefresh={store.refresh} />
 
   <section class="card">
     <ModePicker
       legend={t.target.heading}
       value={store.state?.target ?? null}
       {t}
-      disabled={store.busy || !store.state}
+      disabled={!store.state}
       onpick={store.setTarget}
     />
     <p class="hint">{t.target.hint}</p>
     <Switch
       label={t.auto}
       checked={store.state?.autoEnabled ?? false}
-      disabled={store.busy || !store.state}
+      disabled={!store.state}
       ontoggle={store.setAuto}
     />
   </section>
@@ -41,32 +44,29 @@
       heading={t.switchNow}
       current={store.state?.link ? (store.state.mode ?? null) : null}
       {t}
-      disabled={store.busy || !store.state?.link}
+      disabled={!store.state?.link}
       onswitch={store.switchNow}
     />
   </section>
 
   <section class="card">
-    <Switch
-      label={t.autostart}
-      checked={store.autostart}
-      disabled={store.busy}
-      ontoggle={store.setAutostart}
-    />
+    <Switch label={t.autostart} checked={store.autostart} ontoggle={store.setAutostart} />
   </section>
 
-  <div class="footer" aria-live="polite">
-    {#if store.error}
-      <p class="error" role="alert">
-        {format(t.error, { message: store.error.message })}
-        <button type="button" onclick={store.retry}>{t.retry}</button>
-      </p>
-    {:else if store.busy}
-      <p class="muted">{t.working}</p>
-    {/if}
-    <p class="muted small">{t.unofficial}</p>
-  </div>
+  <p class="note">{t.unofficial}</p>
 </main>
+
+{#if store.error}
+  <Toast
+    message={errorText}
+    action={{ label: t.retry, run: store.retry }}
+    close={{ label: t.close, run: store.dismiss }}
+  />
+{/if}
+
+{#if store.applying}
+  <Applying label={t.applying} />
+{/if}
 
 <style>
   main {
@@ -81,19 +81,13 @@
     border-radius: var(--radius);
     padding: var(--space-4);
   }
-  .hint,
-  .muted {
+  .hint {
     color: var(--muted);
     margin: var(--space-2) 0 0;
   }
-  .small {
+  .note {
+    color: var(--muted);
     font-size: 0.8rem;
-  }
-  .error {
-    color: var(--danger);
     margin: 0;
-  }
-  .error button {
-    margin-left: var(--space-2);
   }
 </style>
