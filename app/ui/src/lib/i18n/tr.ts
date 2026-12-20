@@ -6,7 +6,7 @@ export const tr: Messages = {
   status: {
     heading: 'Klavye',
     notConnected: 'Bağlı değil',
-    notAnswering: 'Cevap vermiyor (muhtemelen uykuda), tekrar deneniyor…',
+    notAnswering: 'Uykuda olabilir, tekrar deneniyor…',
     unreachable: 'Klavyeye ulaşılamadı.',
     mode: 'Mod',
     unknown: 'bilinmiyor',

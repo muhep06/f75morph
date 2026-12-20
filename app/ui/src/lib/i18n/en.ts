@@ -4,7 +4,7 @@ export const en = {
   status: {
     heading: 'Keyboard',
     notConnected: 'Not connected',
-    notAnswering: 'Not answering (probably asleep), retrying…',
+    notAnswering: 'May be asleep, retrying…',
     unreachable: 'Could not reach the keyboard.',
     mode: 'Mode',
     unknown: 'unknown',

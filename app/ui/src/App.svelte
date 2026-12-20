@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import ModePicker from './lib/components/ModePicker.svelte';
   import StatusCard from './lib/components/StatusCard.svelte';
+  import SwitchButtons from './lib/components/SwitchButtons.svelte';
   import Switch from './lib/components/Switch.svelte';
   import { format, pickMessages } from './lib/i18n';
   import { DeviceStore } from './lib/stores/device.svelte';
@@ -36,12 +37,12 @@
   </section>
 
   <section class="card">
-    <ModePicker
-      legend={t.switchNow}
-      value={null}
+    <SwitchButtons
+      heading={t.switchNow}
+      current={store.state?.link ? (store.state.mode ?? null) : null}
       {t}
       disabled={store.busy || !store.state?.link}
-      onpick={store.switchNow}
+      onswitch={store.switchNow}
     />
   </section>
 

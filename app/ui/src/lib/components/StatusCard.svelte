@@ -12,7 +12,9 @@
   let { state, t, busy, onrefresh }: Props = $props();
 
   const linkText = $derived(state?.link ? t.link[state.link] : t.status.notConnected);
-  const modeText = $derived(state?.mode ? t.mode[state.mode] : t.status.unknown);
+  const modeText = $derived(
+    state?.link && state.mode ? t.mode[state.mode] : state?.link ? t.status.unknown : '—',
+  );
   const problemText = $derived(
     state?.problem === 'notAnswering'
       ? t.status.notAnswering
@@ -30,11 +32,13 @@
     >
   </div>
   <p class="value" aria-live="polite">{linkText}</p>
-  {#if state?.link}
-    <p class="muted">{t.status.mode}: <strong>{modeText}</strong></p>
-  {/if}
+  <!-- One line for mode or problem, so the window never changes height. -->
   {#if problemText}
-    <p class="problem" role="status">{problemText}</p>
+    <p class="line problem" role="status" title={problemText}>{problemText}</p>
+  {:else}
+    <p class="line muted">
+      {t.status.mode}: <strong>{modeText}</strong>
+    </p>
   {/if}
 </section>
 
@@ -63,13 +67,17 @@
     font-weight: 600;
     margin: var(--space-2) 0 0;
   }
+  .line {
+    margin: var(--space-1) 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .muted {
     color: var(--muted);
-    margin: var(--space-1) 0 0;
   }
   .problem {
     color: var(--danger);
-    margin: var(--space-2) 0 0;
   }
   .link {
     background: none;
