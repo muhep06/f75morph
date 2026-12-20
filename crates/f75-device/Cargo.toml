@@ -1,0 +1,18 @@
+[package]
+name = "f75-device"
+description = "HID transports and the safe mode-switch routine for the AULA F75."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+f75-protocol.workspace = true
+hidapi.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+
+[lints]
+workspace = true

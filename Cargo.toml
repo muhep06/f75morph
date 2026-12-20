@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/f75-protocol"]
+members = ["crates/f75-protocol", "crates/f75-device"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,7 +12,10 @@ keywords = ["aula", "f75", "keyboard", "hid", "kvm"]
 categories = ["hardware-support", "command-line-utilities"]
 
 [workspace.dependencies]
+f75-protocol = { path = "crates/f75-protocol" }
 thiserror = "2"
+hidapi = "2"
+tracing = "0.1"
 proptest = "1"
 
 [workspace.lints.rust]
