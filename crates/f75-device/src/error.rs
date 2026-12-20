@@ -26,4 +26,6 @@ pub enum DeviceError {
     EchoMismatch { index: u8 },
     #[error("verification failed: bytes {0:?} differ from what was written")]
     VerifyFailed(Vec<usize>),
+    #[error("device watcher: {0}")]
+    Watch(String),
 }
