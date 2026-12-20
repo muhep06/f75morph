@@ -168,8 +168,28 @@ Prefer well-maintained crates (`windows`, `io-kit-sys`, `udev`) over raw FFI.
 
 ## 12. Git and CI
 
-- Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
-  One logical change per commit; message body says why.
+### Commits
+
+Conventional Commits 1.0 plus the usual message rules (Chris Beams' "seven rules",
+the kernel's "one logical change per patch").
+
+- **Atomic:** one logical change per commit. If the subject needs "and", split it.
+  A refactor a feature needs is its own commit, first.
+- **Only its own files:** stage paths explicitly, never `git add -A`. No unrelated
+  edits, stray or generated files (tracked lockfiles and `bindings.ts` only with the
+  change that regenerated them).
+- **Each commit builds and passes tests** on its own.
+- **Subject:** `type(scope): summary`, imperative, lower case, no period,
+  **at most 50 characters** (hard limit). Types: `feat` `fix` `refactor` `perf`
+  `test` `docs` `build` `ci` `chore` `revert`. Scopes: `protocol` `device` `cli`
+  `app` `ui`. Breaking change: `type(scope)!:` plus a `BREAKING CHANGE:` footer.
+- **Body:** optional; blank line after the subject, lines **at most 72 characters**,
+  a few lines on *why*, not how. Only what this diff contains.
+- Fix-ups to unpushed commits are squashed into them; pushed history is never
+  rewritten. No attribution trailers. Commit only when asked.
+
+### CI
+
 - CI on every push, on Windows, macOS and Linux:
   `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`,
   `cargo deny check`, MSRV build, and for `app/ui`: format check, lint, typecheck, tests.
