@@ -192,11 +192,9 @@ pub fn show_autostart<R: Runtime>(app: &AppHandle<R>, enabled: bool) {
 /// app icon carries its own dark keycap, so it reads on light and dark taskbars alike.
 fn with_icon<R: Runtime>(builder: TrayIconBuilder<R>) -> tauri::Result<TrayIconBuilder<R>> {
     #[cfg(target_os = "macos")]
-    let builder = builder
-        .icon(Image::from_bytes(include_bytes!(
-            "../icons/tray-template.png"
-        ))?)
-        .icon_as_template(true);
+    let builder = builder.icon_templated(Image::from_bytes(include_bytes!(
+        "../icons/tray-template.png"
+    ))?);
     #[cfg(not(target_os = "macos"))]
     let builder = builder.icon(Image::from_bytes(include_bytes!("../icons/32x32.png"))?);
     Ok(builder)
