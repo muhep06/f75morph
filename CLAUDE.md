@@ -13,9 +13,11 @@ in the worst case, make the device unusable. These rules override everything bel
   (they hit volatile working memory). Enforce this in the type system (`Layer` enum), not
   with a runtime check alone.
 - Never enter the bootloader / ISP mode. Never ship or run firmware updaters.
-- Every write is read-modify-write: read the full block, validate (complete, consistent
-  across reads, tail `5a a5`, known field values), change only the intended bytes, write,
-  read back and verify. Abort on any mismatch without writing.
+- Every write is read-modify-write on the smallest unit the link replaces as a whole: the
+  full block on the cable, the mode chunk (chunk 1 plus the tail) on the receiver and
+  Bluetooth. Validate what was read (complete, consistent, checksum, known field values),
+  change only the intended bytes, write, read back that unit and verify. Abort on any
+  mismatch without writing.
 - Skip the write when the device already holds the target value (reduces flash wear).
 - Throttle: never send bursts that starve the wireless link; pause between chunked
   transfers. No polling loops that query the device; prefer listening to notifications.
