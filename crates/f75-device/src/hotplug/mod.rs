@@ -1,12 +1,14 @@
 //! Connect/disconnect events for the keyboard's interfaces.
 //!
-//! Windows uses the OS notification API. Other platforms poll the HID device list (no
-//! traffic to the keyboard) until their native watchers are written.
+//! Windows and macOS use the OS notification APIs. Linux polls the HID device list (no
+//! traffic to the keyboard) until its native watcher is written.
 
 use crate::discovery::Link;
 use crate::error::DeviceError;
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(not(any(windows, target_os = "macos")))]
 mod polling;
 #[cfg(windows)]
 mod windows;
@@ -26,7 +28,9 @@ type Sink = Box<dyn Fn(HotplugEvent) + Send + Sync>;
 pub struct Watcher {
     #[cfg(windows)]
     _inner: windows::Registration,
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    _inner: macos::Watcher,
+    #[cfg(not(any(windows, target_os = "macos")))]
     _inner: polling::Poller,
 }
 
@@ -36,7 +40,9 @@ pub fn watch(
     let sink: Sink = Box::new(on_event);
     #[cfg(windows)]
     let inner = windows::Registration::new(sink)?;
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let inner = macos::Watcher::start(sink)?;
+    #[cfg(not(any(windows, target_os = "macos")))]
     let inner = polling::Poller::start(sink);
     Ok(Watcher { _inner: inner })
 }

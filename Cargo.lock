@@ -1034,6 +1034,7 @@ dependencies = [
 name = "f75-device"
 version = "0.1.0"
 dependencies = [
+ "core-foundation-sys",
  "f75-protocol",
  "hidapi",
  "thiserror 2.0.21",
