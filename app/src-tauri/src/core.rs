@@ -135,9 +135,8 @@ pub fn on_exit<R: Runtime>(app: &AppHandle<R>) {
     let Some(core) = app.try_state::<Core>() else {
         return;
     };
-    if let Some(remapper) = &core.remapper
-        && let Err(err) = remapper.set(None)
-    {
+    let cleared = core.remapper.as_ref().map(|r| r.set(None));
+    if let Some(Err(err)) = cleared {
         warn!(%err, "could not clear the key mapping");
     }
 }
