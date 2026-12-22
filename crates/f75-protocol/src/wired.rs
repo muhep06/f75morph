@@ -9,6 +9,8 @@ pub const REPORT_LEN: usize = 520;
 
 const OP_READ: u8 = 0x84;
 const OP_WRITE: u8 = 0x04;
+/// Same command and payload as the wireless notice, in a short input report.
+const NOTICE: [u8; 3] = [REPORT_ID, 0x0a, 0x07];
 const HEADER_LEN: usize = 8;
 #[expect(clippy::cast_possible_truncation, reason = "BLOCK_LEN is 128")]
 const BLOCK_LEN_U8: u8 = BLOCK_LEN as u8;
@@ -56,6 +58,13 @@ pub fn parse_read_response(response: &[u8]) -> Result<ConfigBlock, WiredError> {
     Ok(ConfigBlock::parse(body)?)
 }
 
+/// Sent as an input report after an Fn shortcut changed a setting. It carries no values;
+/// read the block to learn what changed.
+#[must_use]
+pub fn is_settings_changed(report: &[u8]) -> bool {
+    report.starts_with(&NOTICE)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,6 +85,14 @@ mod tests {
         let mut resp = read_request();
         resp[8..136].copy_from_slice(block.as_bytes());
         assert_eq!(parse_read_response(&resp), Ok(block));
+    }
+
+    #[test]
+    fn recognises_the_change_notice() {
+        assert!(is_settings_changed(&[0x06, 0x0a, 0x07, 0, 0x10, 0, 0, 0]));
+        assert!(!is_settings_changed(&[0x06, 0x0a, 0x08, 0, 0x10, 0, 0, 0]));
+        assert!(!is_settings_changed(&[0x13, 0x0a, 0x07]));
+        assert!(!is_settings_changed(&[0x06]));
     }
 
     #[test]
