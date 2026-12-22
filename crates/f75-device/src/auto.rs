@@ -2,7 +2,7 @@
 //! requests. All device traffic of a running app goes through this one thread.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
 
 use f75_protocol::Mode;
@@ -132,6 +132,15 @@ pub fn run(config: AutoConfig, controls: &Receiver<Control>, on_status: impl FnM
             Ok(control) => service.handle(control),
             Err(RecvTimeoutError::Timeout) => {}
         }
+        // Events that queued up while we talked to the keyboard are handled together,
+        // before the next exchange.
+        loop {
+            match controls.try_recv() {
+                Ok(Control::Shutdown) | Err(TryRecvError::Disconnected) => return,
+                Ok(control) => service.handle(control),
+                Err(TryRecvError::Empty) => break,
+            }
+        }
         service.poll_notices();
         service.process_due();
         service.process_observe();
@@ -201,7 +210,10 @@ where
         }
     }
 
+    /// A link that is already waiting keeps its earlier turn: a connection raises one
+    /// event per HID collection, and each must not push the attempt back.
     fn schedule(&mut self, link: Link, due: Instant) {
+        let due = self.pending.get(&link).map_or(due, |p| p.due.min(due));
         debug!(?link, "apply scheduled");
         self.pending.insert(
             link,
@@ -239,14 +251,15 @@ where
 
     fn process_due(&mut self) {
         let now = Instant::now();
-        let due: Vec<Link> = self
+        let mut due: Vec<(Instant, Link)> = self
             .pending
             .iter()
             .filter(|(_, p)| p.due <= now)
-            .map(|(&l, _)| l)
+            .map(|(&l, p)| (p.due, l))
             .collect();
+        due.sort_unstable_by_key(|&(at, _)| at);
         let target = self.config.enabled.then_some(self.config.target);
-        for link in due {
+        for (_, link) in due {
             match self.talk(link, target) {
                 Ok(status) => {
                     info!(?link, ?status, "keyboard answered");
@@ -259,6 +272,9 @@ where
                     let Some(p) = self.pending.get_mut(&link) else {
                         continue;
                     };
+                    // A link that does not answer takes seconds to fail; count from the
+                    // end of the attempt, or it would be due again at once.
+                    let now = Instant::now();
                     if now >= p.deadline {
                         warn!(?link, %error, "giving up");
                         self.pending.remove(&link);
@@ -336,4 +352,93 @@ fn manual_on(link: Link, target: Option<Mode>) -> Result<Status, DeviceError> {
 
 fn is_present(link: Link) -> bool {
     hid_api().is_ok_and(|api| find(&api).iter().any(|f| f.link == link))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::thread::sleep;
+
+    use super::*;
+
+    const SLOW_FAILURE: Duration = Duration::from_millis(100);
+
+    fn config() -> AutoConfig {
+        AutoConfig {
+            target: Mode::Windows,
+            enabled: true,
+            settle: Duration::from_millis(10),
+            retry_every: Duration::from_millis(50),
+            give_up_after: Duration::from_secs(10),
+        }
+    }
+
+    /// The receiver stays plugged in but silent and takes a while to fail, like a dongle
+    /// whose keyboard has moved to Bluetooth.
+    #[expect(clippy::type_complexity, reason = "test fixture")]
+    fn service(
+        calls: Rc<RefCell<Vec<Link>>>,
+    ) -> Service<impl FnMut(Status), impl FnMut(Link, Option<Mode>) -> Result<Status, DeviceError>>
+    {
+        Service {
+            config: config(),
+            pending: HashMap::new(),
+            connected: [Link::Receiver, Link::Bluetooth].into_iter().collect(),
+            last_good: None,
+            listeners: Listeners::default(),
+            observe: HashMap::new(),
+            quiet_until: Instant::now(),
+            on_status: |_| {},
+            connect: move |link, _| {
+                calls.borrow_mut().push(link);
+                if link == Link::Receiver {
+                    sleep(SLOW_FAILURE);
+                    return Err(DeviceError::NotFound);
+                }
+                Ok(Status::Applied {
+                    link,
+                    outcome: Outcome::AlreadySet(Mode::Windows),
+                })
+            },
+        }
+    }
+
+    #[test]
+    fn retry_waits_from_the_end_of_a_slow_attempt() {
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let mut service = service(Rc::clone(&calls));
+        service.schedule(Link::Receiver, Instant::now());
+        service.process_due();
+        let due = service.pending.get(&Link::Receiver).map(|p| p.due);
+        assert!(due.is_some_and(|due| due > Instant::now()));
+    }
+
+    #[test]
+    fn repeated_events_keep_the_earlier_turn() {
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let mut service = service(calls);
+        service.handle(Control::Device(HotplugEvent::Arrived(Link::Bluetooth)));
+        let first = service.pending.get(&Link::Bluetooth).map(|p| p.due);
+        sleep(Duration::from_millis(5));
+        service.handle(Control::Device(HotplugEvent::Arrived(Link::Bluetooth)));
+        assert_eq!(service.pending.get(&Link::Bluetooth).map(|p| p.due), first);
+    }
+
+    #[test]
+    fn a_silent_receiver_does_not_starve_a_new_link() {
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let mut service = service(Rc::clone(&calls));
+        service.schedule(Link::Receiver, Instant::now());
+        service.process_due();
+        for _ in 0..6 {
+            service.handle(Control::Device(HotplugEvent::Arrived(Link::Bluetooth)));
+        }
+        while !calls.borrow().contains(&Link::Bluetooth) {
+            sleep(Duration::from_millis(5));
+            service.process_due();
+        }
+        assert_eq!(*calls.borrow(), vec![Link::Receiver, Link::Bluetooth]);
+        assert!(service.pending.is_empty());
+    }
 }
