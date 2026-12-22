@@ -11,6 +11,8 @@
 
   const t = pickMessages(navigator.language);
   const store = new DeviceStore();
+  /** The window's title bar is merged into the content there; see window.rs. */
+  const mac = navigator.userAgent.includes('Mac OS X');
   const errorText = $derived(store.error ? format(t.error, { message: store.error.message }) : '');
 
   onMount(() => {
@@ -19,7 +21,11 @@
   });
 </script>
 
-<main>
+{#if mac}
+  <div class="titlebar" data-tauri-drag-region>{t.title}</div>
+{/if}
+
+<main class={{ mac }}>
   <StatusCard state={store.state} {t} refreshing={store.refreshing} onrefresh={store.refresh} />
 
   <section class="card">
@@ -74,6 +80,18 @@
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
+  }
+  main.mac {
+    padding-top: 0;
+  }
+  .titlebar {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
   }
   .card {
     background: var(--surface);

@@ -15,6 +15,11 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         .maximizable(false)
         .visible(false)
         .center();
+    // On macOS the content runs up under the traffic lights, as in native apps.
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true);
     #[cfg(any(windows, target_os = "macos"))]
     let builder = builder
         .transparent(true)
