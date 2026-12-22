@@ -6,6 +6,7 @@ mod core;
 mod dto;
 mod error;
 mod i18n;
+mod remapper;
 mod settings;
 mod tray;
 mod window;
@@ -13,11 +14,14 @@ mod worker;
 
 use std::sync::Mutex;
 
-use tauri::{AppHandle, Manager, WindowEvent};
+use f75_device::remap;
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 use tauri_specta::{Builder, collect_commands, collect_events};
+use tracing::warn;
 use tracing_subscriber::EnvFilter;
 
 use crate::core::Core;
+use crate::remapper::Remapper;
 use crate::settings::Store;
 use crate::worker::Worker;
 
@@ -39,6 +43,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::refresh,
             commands::get_autostart,
             commands::set_autostart,
+            commands::get_key_mapping,
+            commands::set_key_mapping,
             commands::input_access,
             commands::request_input_access,
             commands::restart_app,
@@ -49,7 +55,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
 
 pub fn run() -> Result<(), tauri::Error> {
     let builder = specta_builder();
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             core::show_settings(app);
         }))
@@ -71,7 +77,13 @@ pub fn run() -> Result<(), tauri::Error> {
                 let _ = window.hide();
             }
         })
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())?;
+    app.run(|handle, event| {
+        if matches!(event, RunEvent::Exit) {
+            core::on_exit(handle);
+        }
+    });
+    Ok(())
 }
 
 /// An app started from Finder or the Start menu has no console, so the log goes to a
@@ -96,10 +108,26 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     init_logging(app);
     let store = Store::new(&app.path().app_config_dir()?);
     let settings = store.load();
+    let remapper = remap::SUPPORTED.then(|| {
+        let mapping = settings.key_mapping.mapping().unwrap_or_else(|err| {
+            warn!(%err, "ignoring the stored key mapping");
+            None
+        });
+        Remapper::start(mapping)
+    });
+    let notify = remapper.as_ref().map(Remapper::notifier);
     let handle = app.clone();
-    let worker = Worker::start(settings, move |state| core::publish(&handle, state));
+    let worker = Worker::start(
+        settings,
+        move |state| core::publish(&handle, state),
+        move || {
+            if let Some(notify) = &notify {
+                notify();
+            }
+        },
+    );
     let initial = worker.state();
-    app.manage(Core::new(worker, store, settings));
+    app.manage(Core::new(worker, remapper, store, settings));
     window::create(app)?;
     let autostart = core::autostart(app).unwrap_or(false);
     tray::build(app, &initial, autostart)?;

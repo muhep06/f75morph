@@ -16,6 +16,8 @@
     "allow-refresh",
     "allow-get-autostart",
     "allow-set-autostart",
+    "allow-get-key-mapping",
+    "allow-set-key-mapping",
     "allow-window-material",
     "allow-input-access",
     "allow-request-input-access",

@@ -8,7 +8,7 @@ use tauri::{AppHandle, State};
 
 use crate::access::{self, InputAccess};
 use crate::core::{self, Core};
-use crate::dto::{DeviceState, ModeDto};
+use crate::dto::{DeviceState, KeyMappingDto, ModeDto};
 use crate::error::AppError;
 
 #[tauri::command]
@@ -44,6 +44,17 @@ pub fn get_autostart(app: AppHandle) -> Result<bool, AppError> {
 #[tauri::command]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, AppError> {
     core::set_autostart(&app, enabled)
+}
+
+/// `null` where the system cannot remap keys.
+#[tauri::command]
+pub fn get_key_mapping(app: AppHandle) -> Option<KeyMappingDto> {
+    core::key_mapping(&app)
+}
+
+#[tauri::command]
+pub fn set_key_mapping(app: AppHandle, mapping: KeyMappingDto) -> Result<KeyMappingDto, AppError> {
+    core::set_key_mapping(&app, mapping)
 }
 
 #[tauri::command]

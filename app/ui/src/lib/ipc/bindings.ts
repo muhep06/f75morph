@@ -13,6 +13,9 @@ export const commands = {
 	refresh: (options?: InvokeOptions) => __TAURI_INVOKE<null>("refresh", undefined, options),
 	getAutostart: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_autostart", undefined, options),
 	setAutostart: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("set_autostart", { enabled }, options),
+	/** `null` where the system cannot remap keys. */
+	getKeyMapping: (options?: InvokeOptions) => __TAURI_INVOKE<KeyMappingDto | null>("get_key_mapping", undefined, options),
+	setKeyMapping: (mapping: KeyMappingDto, options?: InvokeOptions) => __TAURI_INVOKE<KeyMappingDto>("set_key_mapping", { mapping }, options),
 	inputAccess: (options?: InvokeOptions) => __TAURI_INVOKE<InputAccess>("input_access", undefined, options),
 	requestInputAccess: (options?: InvokeOptions) => __TAURI_INVOKE<InputAccess>("request_input_access", undefined, options),
 	/** macOS applies a newly granted Input Monitoring permission only to a fresh process. */
@@ -91,11 +94,20 @@ export type DeviceState_Serialize = {
 	problem: Problem | null,
 };
 
-export type ErrorCode = "settings" | "autostart" | "workerStopped";
+export type ErrorCode = "settings" | "autostart" | "workerStopped" | "keyMapping";
 
 export type InputAccess = "granted" | "denied" | 
 /**  Never asked yet; requesting shows the system prompt. */
 "unknown";
+
+export type KeyDto = "leftControl" | "leftShift" | "leftOption" | "leftCommand" | "rightControl" | "rightShift" | "rightOption" | "rightCommand" | "capsLock" | "menu";
+
+/**  The macOS key mapping as stored in the settings and shown in the window. */
+export type KeyMappingDto = {
+	enabled: boolean,
+	from: KeyDto,
+	to: KeyDto,
+};
 
 export type LinkDto = "receiver" | "bluetooth" | "wired";
 

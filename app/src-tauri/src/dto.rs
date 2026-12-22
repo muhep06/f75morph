@@ -1,6 +1,7 @@
 //! Types shared with the frontend. Kept separate so the device crates stay serde-free.
 
 use f75_device::Link;
+use f75_device::remap::{Key, KeyMapping, RemapError};
 use f75_protocol::Mode;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -49,6 +50,67 @@ impl From<Link> for LinkDto {
             Link::Bluetooth => Self::Bluetooth,
             Link::Wired => Self::Wired,
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum KeyDto {
+    LeftControl,
+    LeftShift,
+    LeftOption,
+    LeftCommand,
+    RightControl,
+    RightShift,
+    RightOption,
+    RightCommand,
+    CapsLock,
+    Menu,
+}
+
+impl From<KeyDto> for Key {
+    fn from(key: KeyDto) -> Self {
+        match key {
+            KeyDto::LeftControl => Self::LeftControl,
+            KeyDto::LeftShift => Self::LeftShift,
+            KeyDto::LeftOption => Self::LeftOption,
+            KeyDto::LeftCommand => Self::LeftCommand,
+            KeyDto::RightControl => Self::RightControl,
+            KeyDto::RightShift => Self::RightShift,
+            KeyDto::RightOption => Self::RightOption,
+            KeyDto::RightCommand => Self::RightCommand,
+            KeyDto::CapsLock => Self::CapsLock,
+            KeyDto::Menu => Self::Menu,
+        }
+    }
+}
+
+/// The macOS key mapping as stored in the settings and shown in the window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct KeyMappingDto {
+    pub enabled: bool,
+    pub from: KeyDto,
+    pub to: KeyDto,
+}
+
+impl Default for KeyMappingDto {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            from: KeyDto::RightControl,
+            to: KeyDto::RightOption,
+        }
+    }
+}
+
+impl KeyMappingDto {
+    /// `None` when the mapping is switched off.
+    pub fn mapping(self) -> Result<Option<KeyMapping>, RemapError> {
+        if !self.enabled {
+            return Ok(None);
+        }
+        KeyMapping::new(self.from.into(), self.to.into()).map(Some)
     }
 }
 

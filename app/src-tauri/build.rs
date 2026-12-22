@@ -6,6 +6,8 @@ const COMMANDS: &[&str] = &[
     "refresh",
     "get_autostart",
     "set_autostart",
+    "get_key_mapping",
+    "set_key_mapping",
     "window_material",
     "input_access",
     "request_input_access",

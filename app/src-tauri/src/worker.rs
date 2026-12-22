@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 
 use f75_device::auto::{self, AutoConfig, Control, Status};
-use f75_device::hotplug::{self, Watcher};
+use f75_device::hotplug::{self, HotplugEvent, Watcher};
 use f75_device::mode::Outcome;
 use tracing::{info, warn};
 
@@ -20,8 +20,13 @@ pub struct Worker {
 }
 
 impl Worker {
-    /// `on_change` runs on the device thread after every state change.
-    pub fn start(settings: Settings, on_change: impl Fn(&DeviceState) + Send + 'static) -> Self {
+    /// `on_change` runs on the device thread after every state change; `on_arrival` on
+    /// the hotplug thread whenever a link of the keyboard appears.
+    pub fn start(
+        settings: Settings,
+        on_change: impl Fn(&DeviceState) + Send + 'static,
+        on_arrival: impl Fn() + Send + Sync + 'static,
+    ) -> Self {
         let (tx, rx) = mpsc::channel();
         let state = Arc::new(Mutex::new(DeviceState {
             link: None,
@@ -33,6 +38,9 @@ impl Worker {
 
         let hotplug_tx = tx.clone();
         let watcher = hotplug::watch(move |event| {
+            if matches!(event, HotplugEvent::Arrived(_)) {
+                on_arrival();
+            }
             let _ = hotplug_tx.send(Control::Device(event));
         })
         .inspect_err(|err| warn!(%err, "hotplug unavailable; only manual refresh will work"))

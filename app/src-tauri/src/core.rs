@@ -8,25 +8,38 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_specta::Event;
 use tracing::warn;
 
-use crate::dto::{DeviceState, ModeDto};
+use crate::dto::{DeviceState, KeyMappingDto, ModeDto};
 use crate::error::AppError;
+use crate::remapper::Remapper;
 use crate::settings::{Settings, Store};
 use crate::tray;
 use crate::worker::Worker;
 
 pub struct Core {
     pub worker: Worker,
+    /// `None` where the system cannot remap keys.
+    remapper: Option<Remapper>,
     store: Store,
     settings: Mutex<Settings>,
 }
 
 impl Core {
-    pub fn new(worker: Worker, store: Store, settings: Settings) -> Self {
+    pub fn new(
+        worker: Worker,
+        remapper: Option<Remapper>,
+        store: Store,
+        settings: Settings,
+    ) -> Self {
         Self {
             worker,
+            remapper,
             store,
             settings: Mutex::new(settings),
         }
+    }
+
+    fn settings(&self) -> Settings {
+        *self.settings.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn update(
@@ -93,6 +106,40 @@ pub fn set_autostart<R: Runtime>(app: &AppHandle<R>, enabled: bool) -> Result<bo
     let now = autostart(app)?;
     tray::show_autostart(app, now);
     Ok(now)
+}
+
+/// `None` where the system cannot remap keys; the window then hides the card.
+pub fn key_mapping<R: Runtime>(app: &AppHandle<R>) -> Option<KeyMappingDto> {
+    let core = core(app);
+    core.remapper.as_ref().map(|_| core.settings().key_mapping)
+}
+
+/// Applied first and saved only if the keyboard took it.
+pub fn set_key_mapping<R: Runtime>(
+    app: &AppHandle<R>,
+    next: KeyMappingDto,
+) -> Result<KeyMappingDto, AppError> {
+    let core = core(app);
+    let remapper = core
+        .remapper
+        .as_ref()
+        .ok_or_else(|| AppError::key_mapping("not supported on this system"))?;
+    let mapping = next.mapping().map_err(AppError::key_mapping)?;
+    remapper.set(mapping).map_err(AppError::key_mapping)?;
+    core.update(|s| s.key_mapping = next)?;
+    Ok(next)
+}
+
+/// Leaves the keyboard as it was before the app started.
+pub fn on_exit<R: Runtime>(app: &AppHandle<R>) {
+    let Some(core) = app.try_state::<Core>() else {
+        return;
+    };
+    if let Some(remapper) = &core.remapper
+        && let Err(err) = remapper.set(None)
+    {
+        warn!(%err, "could not clear the key mapping");
+    }
 }
 
 pub fn show_settings<R: Runtime>(app: &AppHandle<R>) {
