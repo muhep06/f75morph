@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Applying from './lib/components/Applying.svelte';
+  import KeyMapCard from './lib/components/KeyMapCard.svelte';
   import ModePicker from './lib/components/ModePicker.svelte';
   import Permission from './lib/components/Permission.svelte';
   import StatusCard from './lib/components/StatusCard.svelte';
@@ -10,18 +11,24 @@
   import { format, pickMessages } from './lib/i18n';
   import { AccessStore } from './lib/stores/access.svelte';
   import { DeviceStore } from './lib/stores/device.svelte';
+  import { KeyMapStore } from './lib/stores/keymap.svelte';
 
   const t = pickMessages(navigator.language);
   const store = new DeviceStore();
   const access = new AccessStore();
+  const keymap = new KeyMapStore();
   /** The window's title bar is merged into the content there; see window.rs. */
   const mac = navigator.userAgent.includes('Mac OS X');
   const errorText = $derived(store.error ? format(t.error, { message: store.error.message }) : '');
+  const keymapErrorText = $derived(
+    keymap.error ? format(t.error, { message: keymap.error.message }) : '',
+  );
 
   onMount(() => {
     document.documentElement.lang = navigator.language;
     void store.init();
     void access.init();
+    void keymap.init();
   });
 </script>
 
@@ -64,6 +71,17 @@
       />
     </section>
 
+    {#if keymap.mapping}
+      <section class="card">
+        <KeyMapCard
+          mapping={keymap.mapping}
+          {t}
+          disabled={keymap.saving}
+          onchange={keymap.update}
+        />
+      </section>
+    {/if}
+
     <section class="card">
       <Switch label={t.autostart} checked={store.autostart} ontoggle={store.setAutostart} />
     </section>
@@ -77,6 +95,14 @@
     message={errorText}
     action={{ label: t.retry, run: store.retry }}
     close={{ label: t.close, run: store.dismiss }}
+  />
+{/if}
+
+{#if keymap.error}
+  <Toast
+    message={keymapErrorText}
+    action={{ label: t.retry, run: keymap.retry }}
+    close={{ label: t.close, run: keymap.dismiss }}
   />
 {/if}
 

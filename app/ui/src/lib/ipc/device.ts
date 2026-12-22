@@ -5,10 +5,12 @@ import {
   type AppError,
   type DeviceState_Serialize as DeviceState,
   type InputAccess,
+  type KeyDto,
+  type KeyMappingDto,
   type ModeDto,
 } from './bindings';
 
-export type { AppError, DeviceState, InputAccess, ModeDto };
+export type { AppError, DeviceState, InputAccess, KeyDto, KeyMappingDto, ModeDto };
 export type { LinkDto, Problem } from './bindings';
 
 function isAppError(value: unknown): value is AppError {
@@ -29,6 +31,9 @@ export const device = {
   refresh: (): Promise<null> => commands.refresh(),
   getAutostart: (): Promise<boolean> => commands.getAutostart(),
   setAutostart: (enabled: boolean): Promise<boolean> => commands.setAutostart(enabled),
+  getKeyMapping: (): Promise<KeyMappingDto | null> => commands.getKeyMapping(),
+  setKeyMapping: (mapping: KeyMappingDto): Promise<KeyMappingDto> =>
+    commands.setKeyMapping(mapping),
   inputAccess: (): Promise<InputAccess> => commands.inputAccess(),
   requestInputAccess: (): Promise<InputAccess> => commands.requestInputAccess(),
   restart: (): Promise<void> => commands.restartApp(),
