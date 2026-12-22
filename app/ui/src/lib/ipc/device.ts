@@ -4,10 +4,11 @@ import {
   events,
   type AppError,
   type DeviceState_Serialize as DeviceState,
+  type InputAccess,
   type ModeDto,
 } from './bindings';
 
-export type { AppError, DeviceState, ModeDto };
+export type { AppError, DeviceState, InputAccess, ModeDto };
 export type { LinkDto, Problem } from './bindings';
 
 function isAppError(value: unknown): value is AppError {
@@ -28,6 +29,9 @@ export const device = {
   refresh: (): Promise<null> => commands.refresh(),
   getAutostart: (): Promise<boolean> => commands.getAutostart(),
   setAutostart: (enabled: boolean): Promise<boolean> => commands.setAutostart(enabled),
+  inputAccess: (): Promise<InputAccess> => commands.inputAccess(),
+  requestInputAccess: (): Promise<InputAccess> => commands.requestInputAccess(),
+  restart: (): Promise<void> => commands.restartApp(),
   onState: (handler: (state: DeviceState) => void): Promise<UnlistenFn> =>
     events.deviceState.listen((event) => handler(event.payload as DeviceState)),
 };

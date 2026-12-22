@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings-window",
-  "description": "The settings window: device state, mode target and autostart only.",
+  "description": "The settings window: device state, mode target, autostart and the macOS input permission.",
   "windows": [
     "settings"
   ],
@@ -16,6 +16,9 @@
     "allow-refresh",
     "allow-get-autostart",
     "allow-set-autostart",
-    "allow-window-material"
+    "allow-window-material",
+    "allow-input-access",
+    "allow-request-input-access",
+    "allow-restart-app"
   ]
 }

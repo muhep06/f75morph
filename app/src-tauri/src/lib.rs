@@ -1,5 +1,6 @@
 //! F75 Morph tray app.
 
+mod access;
 mod commands;
 mod core;
 mod dto;
@@ -38,6 +39,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::refresh,
             commands::get_autostart,
             commands::set_autostart,
+            commands::input_access,
+            commands::request_input_access,
+            commands::restart_app,
             window::window_material,
         ])
         .events(collect_events![dto::DeviceState])

@@ -23,6 +23,15 @@ export const en = {
   error: 'Something went wrong: {message}',
   retry: 'Retry',
   close: 'Close',
+  access: {
+    heading: 'Input Monitoring is needed',
+    why: "macOS shows this keyboard's settings channel as part of the keyboard itself. To read and change the mode, F75 Morph needs the Input Monitoring permission.",
+    privacy: 'F75 Morph does not read, record or send anything you type.',
+    open: 'Allow',
+    steps: 'In System Settings, open Privacy & Security → Input Monitoring and turn on F75 Morph.',
+    granted: 'Permission granted. Restart F75 Morph for it to take effect.',
+    restart: 'Restart',
+  },
 };
 
 export type Messages = typeof en;

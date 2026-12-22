@@ -6,6 +6,7 @@
 
 use tauri::{AppHandle, State};
 
+use crate::access::{self, InputAccess};
 use crate::core::{self, Core};
 use crate::dto::{DeviceState, ModeDto};
 use crate::error::AppError;
@@ -43,4 +44,21 @@ pub fn get_autostart(app: AppHandle) -> Result<bool, AppError> {
 #[tauri::command]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, AppError> {
     core::set_autostart(&app, enabled)
+}
+
+#[tauri::command]
+pub fn input_access() -> InputAccess {
+    access::check()
+}
+
+#[tauri::command]
+pub fn request_input_access() -> InputAccess {
+    access::request();
+    access::check()
+}
+
+/// macOS applies a newly granted Input Monitoring permission only to a fresh process.
+#[tauri::command]
+pub fn restart_app(app: AppHandle) {
+    app.restart();
 }

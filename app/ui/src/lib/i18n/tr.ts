@@ -25,4 +25,13 @@ export const tr: Messages = {
   error: 'Bir sorun oluştu: {message}',
   retry: 'Tekrar dene',
   close: 'Kapat',
+  access: {
+    heading: 'Girdi İzleme izni gerekiyor',
+    why: "macOS bu klavyenin ayar kanalını tuşlarla aynı cihazda gösteriyor. Modu okuyup değiştirebilmesi için F75 Morph'a Girdi İzleme izni verin.",
+    privacy: 'F75 Morph tuş basışlarınızı okumaz, kaydetmez ve hiçbir yere göndermez.',
+    open: 'İzin ver',
+    steps: "Sistem Ayarları'nda Gizlilik ve Güvenlik → Girdi İzleme altında F75 Morph'u açın.",
+    granted: "İzin verildi. Geçerli olması için F75 Morph'u yeniden başlatın.",
+    restart: 'Yeniden başlat',
+  },
 };

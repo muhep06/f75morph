@@ -13,6 +13,10 @@ export const commands = {
 	refresh: (options?: InvokeOptions) => __TAURI_INVOKE<null>("refresh", undefined, options),
 	getAutostart: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_autostart", undefined, options),
 	setAutostart: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("set_autostart", { enabled }, options),
+	inputAccess: (options?: InvokeOptions) => __TAURI_INVOKE<InputAccess>("input_access", undefined, options),
+	requestInputAccess: (options?: InvokeOptions) => __TAURI_INVOKE<InputAccess>("request_input_access", undefined, options),
+	/** macOS applies a newly granted Input Monitoring permission only to a fresh process. */
+	restartApp: (options?: InvokeOptions) => __TAURI_INVOKE<void>("restart_app", undefined, options),
 	windowMaterial: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("window_material", undefined, options),
 };
 
@@ -88,6 +92,10 @@ export type DeviceState_Serialize = {
 };
 
 export type ErrorCode = "settings" | "autostart" | "workerStopped";
+
+export type InputAccess = "granted" | "denied" | 
+/**  Never asked yet; requesting shows the system prompt. */
+"unknown";
 
 export type LinkDto = "receiver" | "bluetooth" | "wired";
 

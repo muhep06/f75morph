@@ -7,6 +7,9 @@ const COMMANDS: &[&str] = &[
     "get_autostart",
     "set_autostart",
     "window_material",
+    "input_access",
+    "request_input_access",
+    "restart_app",
 ];
 
 fn main() {

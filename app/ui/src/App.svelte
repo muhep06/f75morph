@@ -2,15 +2,18 @@
   import { onMount } from 'svelte';
   import Applying from './lib/components/Applying.svelte';
   import ModePicker from './lib/components/ModePicker.svelte';
+  import Permission from './lib/components/Permission.svelte';
   import StatusCard from './lib/components/StatusCard.svelte';
   import SwitchButtons from './lib/components/SwitchButtons.svelte';
   import Switch from './lib/components/Switch.svelte';
   import Toast from './lib/components/Toast.svelte';
   import { format, pickMessages } from './lib/i18n';
+  import { AccessStore } from './lib/stores/access.svelte';
   import { DeviceStore } from './lib/stores/device.svelte';
 
   const t = pickMessages(navigator.language);
   const store = new DeviceStore();
+  const access = new AccessStore();
   /** The window's title bar is merged into the content there; see window.rs. */
   const mac = navigator.userAgent.includes('Mac OS X');
   const errorText = $derived(store.error ? format(t.error, { message: store.error.message }) : '');
@@ -18,6 +21,7 @@
   onMount(() => {
     document.documentElement.lang = navigator.language;
     void store.init();
+    void access.init();
   });
 </script>
 
@@ -25,42 +29,48 @@
   <div class="titlebar" data-tauri-drag-region>{t.title}</div>
 {/if}
 
-<main class={{ mac }}>
-  <StatusCard state={store.state} {t} refreshing={store.refreshing} onrefresh={store.refresh} />
+{#if access.blocked}
+  <main class={{ mac }}>
+    <Permission {access} {t} />
+  </main>
+{:else if access.atStart}
+  <main class={{ mac }}>
+    <StatusCard state={store.state} {t} refreshing={store.refreshing} onrefresh={store.refresh} />
 
-  <section class="card">
-    <ModePicker
-      legend={t.target.heading}
-      value={store.state?.target ?? null}
-      {t}
-      disabled={!store.state}
-      onpick={store.setTarget}
-    />
-    <p class="hint">{t.target.hint}</p>
-    <Switch
-      label={t.auto}
-      checked={store.state?.autoEnabled ?? false}
-      disabled={!store.state}
-      ontoggle={store.setAuto}
-    />
-  </section>
+    <section class="card">
+      <ModePicker
+        legend={t.target.heading}
+        value={store.state?.target ?? null}
+        {t}
+        disabled={!store.state}
+        onpick={store.setTarget}
+      />
+      <p class="hint">{t.target.hint}</p>
+      <Switch
+        label={t.auto}
+        checked={store.state?.autoEnabled ?? false}
+        disabled={!store.state}
+        ontoggle={store.setAuto}
+      />
+    </section>
 
-  <section class="card">
-    <SwitchButtons
-      heading={t.switchNow}
-      current={store.state?.link ? (store.state.mode ?? null) : null}
-      {t}
-      disabled={!store.state?.link}
-      onswitch={store.switchNow}
-    />
-  </section>
+    <section class="card">
+      <SwitchButtons
+        heading={t.switchNow}
+        current={store.state?.link ? (store.state.mode ?? null) : null}
+        {t}
+        disabled={!store.state?.link}
+        onswitch={store.switchNow}
+      />
+    </section>
 
-  <section class="card">
-    <Switch label={t.autostart} checked={store.autostart} ontoggle={store.setAutostart} />
-  </section>
+    <section class="card">
+      <Switch label={t.autostart} checked={store.autostart} ontoggle={store.setAutostart} />
+    </section>
 
-  <p class="note">{t.unofficial}</p>
-</main>
+    <p class="note">{t.unofficial}</p>
+  </main>
+{/if}
 
 {#if store.error}
   <Toast
