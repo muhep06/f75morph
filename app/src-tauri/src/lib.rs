@@ -10,6 +10,8 @@ mod tray;
 mod window;
 mod worker;
 
+use std::sync::Mutex;
+
 use tauri::{AppHandle, Manager, WindowEvent};
 use tauri_specta::{Builder, collect_commands, collect_events};
 use tracing_subscriber::EnvFilter;
@@ -20,6 +22,11 @@ use crate::worker::Worker;
 
 /// Passed by the login item: start in the tray without opening the window.
 const HIDDEN_ARG: &str = "--hidden";
+const DEFAULT_LOG: &str = if cfg!(debug_assertions) {
+    "info,f75_device=debug"
+} else {
+    "info"
+};
 
 fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
@@ -37,12 +44,6 @@ fn specta_builder() -> Builder<tauri::Wry> {
 }
 
 pub fn run() -> Result<(), tauri::Error> {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
-        )
-        .init();
-
     let builder = specta_builder();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -69,7 +70,26 @@ pub fn run() -> Result<(), tauri::Error> {
         .run(tauri::generate_context!())
 }
 
+/// An app started from Finder or the Start menu has no console, so the log goes to a
+/// file that is replaced on every start. It never contains key presses.
+fn init_logging(app: &AppHandle) {
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(DEFAULT_LOG));
+    let file = app.path().app_log_dir().ok().and_then(|dir| {
+        std::fs::create_dir_all(&dir).ok()?;
+        std::fs::File::create(dir.join("f75morph.log")).ok()
+    });
+    let builder = tracing_subscriber::fmt().with_env_filter(filter);
+    match file {
+        Some(file) => builder
+            .with_ansi(false)
+            .with_writer(Mutex::new(file))
+            .init(),
+        None => builder.init(),
+    }
+}
+
 fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    init_logging(app);
     let store = Store::new(&app.path().app_config_dir()?);
     let settings = store.load();
     let handle = app.clone();
