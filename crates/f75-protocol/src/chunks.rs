@@ -2,13 +2,22 @@
 
 use thiserror::Error;
 
-use crate::config_block::{BLOCK_LEN, BlockError, ConfigBlock, TAIL};
+use crate::config_block::{
+    BLOCK_LEN, BlockError, ConfigBlock, MODE_CHUNK_LEN, MODE_CHUNK_START, ModeChunk, TAIL,
+};
 use crate::frame::{Command, Frame, FrameError, PAYLOAD_MAX};
 
 pub const CHUNK_COUNT: usize = 10;
 const TAIL_INDEX: usize = CHUNK_COUNT - 1;
 #[expect(clippy::cast_possible_truncation, reason = "CHUNK_COUNT is 10")]
 const CHUNK_COUNT_U8: u8 = CHUNK_COUNT as u8;
+#[expect(clippy::cast_possible_truncation, reason = "TAIL_INDEX is 9")]
+const TAIL_INDEX_U8: u8 = TAIL_INDEX as u8;
+/// The chunk that carries the [`ModeChunk`].
+pub const MODE_CHUNK_INDEX: u8 = 1;
+const _: () = assert!(
+    MODE_CHUNK_START == MODE_CHUNK_INDEX as usize * PAYLOAD_MAX && MODE_CHUNK_LEN == PAYLOAD_MAX
+);
 
 const fn chunk_len(index: usize) -> usize {
     if index == TAIL_INDEX {
@@ -31,6 +40,31 @@ pub fn write_frames(block: &ConfigBlock) -> Result<Vec<Frame>, FrameError> {
         .zip(0u8..)
         .map(|(payload, index)| Frame::new(Command::WriteConfig, CHUNK_COUNT_U8, index, payload))
         .collect()
+}
+
+/// The keyboard applies a write once the tail chunk arrives and keeps every chunk it was
+/// not sent, so a mode switch is the mode chunk followed by the tail.
+pub fn mode_write_frames(chunk: &ModeChunk) -> Result<[Frame; 2], FrameError> {
+    Ok([
+        Frame::new(
+            Command::WriteConfig,
+            CHUNK_COUNT_U8,
+            MODE_CHUNK_INDEX,
+            chunk.as_bytes(),
+        )?,
+        Frame::new(Command::WriteConfig, CHUNK_COUNT_U8, TAIL_INDEX_U8, &TAIL)?,
+    ])
+}
+
+/// The mode chunk, if `frame` is the read reply that carries it.
+#[must_use]
+pub fn mode_chunk_from(frame: &Frame) -> Option<ModeChunk> {
+    let is_reply = frame.command() == Some(Command::ReadConfig)
+        && usize::from(frame.count()) == CHUNK_COUNT
+        && frame.index() == MODE_CHUNK_INDEX;
+    is_reply
+        .then(|| ModeChunk::parse(frame.payload()).ok())
+        .flatten()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -172,6 +206,24 @@ mod tests {
             asm.accept(f).expect("consistent");
         }
         assert_eq!(asm.finish(true), Err(AssembleError::Missing(vec![3])));
+    }
+
+    #[test]
+    fn mode_write_is_the_mode_chunk_then_the_tail() {
+        let block = block();
+        let frames = mode_write_frames(&block.mode_chunk()).expect("fits");
+        let full = write_frames(&block).expect("fits");
+        assert_eq!(frames[0], full[1]);
+        assert_eq!(frames[1], full[TAIL_INDEX]);
+    }
+
+    #[test]
+    fn mode_chunk_comes_only_from_its_read_reply() {
+        let replies = reply_frames(&block());
+        assert_eq!(mode_chunk_from(&replies[1]), Some(block().mode_chunk()));
+        assert_eq!(mode_chunk_from(&replies[2]), None);
+        let write = mode_write_frames(&block().mode_chunk()).expect("fits");
+        assert_eq!(mode_chunk_from(&write[0]), None);
     }
 
     #[test]
