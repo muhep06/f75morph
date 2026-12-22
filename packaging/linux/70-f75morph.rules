@@ -1,0 +1,5 @@
+# Lets the logged-in user open the AULA F75's settings channel without root.
+# Matches the parent HID device (bus:vendor:product.n) so it covers USB and Bluetooth.
+KERNEL=="hidraw*", KERNELS=="*:3554:FA09.*", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*:3554:FA07.*", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*:258A:010C.*", TAG+="uaccess"

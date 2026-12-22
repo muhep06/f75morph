@@ -24,6 +24,13 @@
       "icons/128x128.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/lib/udev/rules.d/70-f75morph.rules": "../../packaging/linux/70-f75morph.rules"
+        }
+      }
+    }
   }
 }
