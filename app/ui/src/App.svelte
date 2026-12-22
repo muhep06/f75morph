@@ -111,17 +111,27 @@
 {/if}
 
 <style>
+  /* The window has a fixed size; the cards scroll under the title strip, without bounce. */
   main {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
+    max-height: 100vh;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    /* A permanent bar (macOS with a mouse) would eat into the right margin. */
+    scrollbar-width: none;
+  }
+  main::-webkit-scrollbar {
+    display: none;
   }
   main.mac {
     padding-top: 0;
+    max-height: calc(100vh - var(--titlebar));
   }
   .titlebar {
-    height: 28px;
+    height: var(--titlebar);
     display: flex;
     align-items: center;
     justify-content: center;

@@ -24,6 +24,8 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
+  /* Height of the macOS title strip drawn by the page. */
+  --titlebar: 28px;
   font-family:
     'Segoe UI Variable Text',
     'Segoe UI',
