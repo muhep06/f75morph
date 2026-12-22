@@ -127,7 +127,7 @@
     display: none;
   }
   main.mac {
-    padding-top: 0;
+    padding-top: var(--space-2);
     max-height: calc(100vh - var(--titlebar));
   }
   .titlebar {
