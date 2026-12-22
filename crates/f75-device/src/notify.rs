@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use f75_protocol::frame::Frame;
+use f75_protocol::wired;
 use hidapi::HidDevice;
 use tracing::debug;
 
@@ -40,7 +41,7 @@ impl Listeners {
     pub fn poll(&mut self) -> Vec<Link> {
         let mut changed = Vec::new();
         self.open.retain(|&link, devs| {
-            devs.retain(|dev| match notice_seen(dev) {
+            devs.retain(|dev| match notice_seen(dev, link) {
                 Some(seen) => {
                     if seen && !changed.contains(&link) {
                         changed.push(link);
@@ -61,17 +62,23 @@ impl Listeners {
 }
 
 /// `None` when the handle no longer works.
-fn notice_seen(dev: &HidDevice) -> Option<bool> {
+fn notice_seen(dev: &HidDevice, link: Link) -> Option<bool> {
     let mut buf = [0u8; 64];
     let mut seen = false;
     loop {
         match dev.read_timeout(&mut buf, 0) {
             Ok(0) => return Some(seen),
-            Ok(n) => {
-                seen |= Frame::decode(buf.get(..n).unwrap_or(&[]))
-                    .is_ok_and(|f| f.is_settings_changed());
-            }
+            Ok(n) => seen |= is_notice(buf.get(..n).unwrap_or(&[]), link),
             Err(_) => return None,
+        }
+    }
+}
+
+fn is_notice(report: &[u8], link: Link) -> bool {
+    match link {
+        Link::Wired => wired::is_settings_changed(report),
+        Link::Receiver | Link::Bluetooth => {
+            Frame::decode(report).is_ok_and(|f| f.is_settings_changed())
         }
     }
 }

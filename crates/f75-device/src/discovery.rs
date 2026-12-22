@@ -84,12 +84,8 @@ pub fn hid_api() -> Result<HidApi, DeviceError> {
     Ok(api)
 }
 
-/// Raw handles on every vendor collection of `link`. The wired link talks through
-/// feature reports and has none.
+/// Raw handles on every vendor collection of `link`.
 pub(crate) fn open_vendor(api: &HidApi, link: Link) -> Vec<HidDevice> {
-    if link == Link::Wired {
-        return Vec::new();
-    }
     find(api)
         .into_iter()
         .filter(|f| f.link == link)
