@@ -4,6 +4,7 @@ pub mod error;
 pub mod hotplug;
 pub mod mode;
 mod notify;
+pub mod remap;
 pub mod transport;
 mod vendor;
 mod wired;

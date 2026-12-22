@@ -49,6 +49,11 @@ pub struct Found {
     path: CString,
 }
 
+/// USB vendor and product ID of each link.
+pub(crate) fn keyboard_ids() -> impl Iterator<Item = (u16, u16)> {
+    KNOWN.iter().map(|k| (k.vendor_id, k.product_id))
+}
+
 fn classify(info: &DeviceInfo) -> Option<Link> {
     KNOWN
         .iter()
