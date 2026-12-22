@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use f75_protocol::ConfigBlock;
 use f75_protocol::chunks::{self, BlockAssembler};
-use f75_protocol::frame::{Command, FRAME_LEN, Frame};
+use f75_protocol::frame::{Command, FRAME_LEN, Frame, REPORT_ID};
 use hidapi::HidDevice;
 use tracing::debug;
 
@@ -50,7 +50,12 @@ impl VendorChannel {
             }
             match Frame::decode(buf.get(..n).unwrap_or(&[])) {
                 Ok(frame) => return Ok(Some(frame)),
-                Err(err) => debug!(%err, "ignoring undecodable report"),
+                // On macOS the keyboard's own key reports arrive on this handle too;
+                // they must leave no trace, not even their timing.
+                Err(err) if buf.first() == Some(&REPORT_ID) => {
+                    debug!(%err, "ignoring undecodable report");
+                }
+                Err(_) => {}
             }
         }
         Ok(None)
