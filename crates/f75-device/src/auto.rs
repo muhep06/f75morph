@@ -83,7 +83,7 @@ struct Pending {
     deadline: Instant,
 }
 
-struct Service<F> {
+struct Service<F, C> {
     config: AutoConfig,
     pending: HashMap<Link, Pending>,
     connected: HashSet<Link>,
@@ -95,6 +95,8 @@ struct Service<F> {
     observe: HashMap<Link, Instant>,
     quiet_until: Instant,
     on_status: F,
+    /// Opens `link` and switches it (`Some`) or only reads it (`None`).
+    connect: C,
 }
 
 /// Runs until `Shutdown` arrives or every sender is dropped.
@@ -108,6 +110,7 @@ pub fn run(config: AutoConfig, controls: &Receiver<Control>, on_status: impl FnM
         observe: HashMap::new(),
         quiet_until: Instant::now(),
         on_status,
+        connect: manual_on,
     };
     service.scan();
 
@@ -135,7 +138,11 @@ pub fn run(config: AutoConfig, controls: &Receiver<Control>, on_status: impl FnM
     }
 }
 
-impl<F: FnMut(Status)> Service<F> {
+impl<F, C> Service<F, C>
+where
+    F: FnMut(Status),
+    C: FnMut(Link, Option<Mode>) -> Result<Status, DeviceError>,
+{
     fn scan(&mut self) {
         let Ok(api) = hid_api() else { return };
         for found in find(&api) {
@@ -268,7 +275,7 @@ impl<F: FnMut(Status)> Service<F> {
     /// Every exchange with the keyboard goes through here, so the notice listeners can
     /// throw away what it echoed back to us.
     fn talk(&mut self, link: Link, target: Option<Mode>) -> Result<Status, DeviceError> {
-        let result = manual_on(link, target);
+        let result = (self.connect)(link, target);
         if result.is_ok() {
             self.last_good = Some(link);
             self.listeners.ensure(link);
