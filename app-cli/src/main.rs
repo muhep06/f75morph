@@ -114,8 +114,8 @@ fn main() -> Result<()> {
         Command::List => output::list(&find(&api)),
         Command::Get => {
             let (link, mut t) = connect(&api, cli.link)?;
-            let block = t.read_block().context("reading settings")?;
-            output::status(link, &block);
+            let chunk = t.read_mode_chunk().context("reading settings")?;
+            output::status(link, &chunk);
         }
         Command::Set { mode, dry_run } => {
             let (link, mut t) = connect(&api, cli.link)?;

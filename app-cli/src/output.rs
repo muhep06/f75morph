@@ -5,7 +5,7 @@
 
 use f75_device::auto::Status;
 use f75_device::{Found, Link, Outcome};
-use f75_protocol::{ConfigBlock, Connection, Mode};
+use f75_protocol::{Connection, Mode, ModeChunk};
 
 pub fn line(text: &str) {
     println!("{text}");
@@ -29,14 +29,14 @@ fn mode_name(mode: Option<Mode>, raw: u8) -> String {
     }
 }
 
-pub fn status(link: Link, block: &ConfigBlock) {
-    let connection = match block.connection() {
+pub fn status(link: Link, chunk: &ModeChunk) {
+    let connection = match chunk.connection() {
         Connection::Wired => "cable".to_string(),
         Connection::Receiver => "2.4G receiver".to_string(),
         Connection::Bluetooth => "Bluetooth".to_string(),
         Connection::Unknown(v) => format!("unknown ({v:#04x})"),
     };
-    println!("mode:       {}", mode_name(block.mode(), block.mode_byte()));
+    println!("mode:       {}", mode_name(chunk.mode(), chunk.mode_byte()));
     println!("connection: {connection} (opened via {link:?})");
 }
 
