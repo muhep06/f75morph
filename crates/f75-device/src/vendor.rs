@@ -13,6 +13,9 @@ use crate::error::DeviceError;
 use crate::transport::Transport;
 
 const READ_ATTEMPTS: usize = 12;
+/// Chunk 1 comes with almost every reply, so a link that stays silent this long is not
+/// the one the keyboard is on.
+const MODE_READ_ATTEMPTS: usize = 4;
 const REPLY_WINDOW: Duration = Duration::from_millis(600);
 const ECHO_WINDOW: Duration = Duration::from_millis(400);
 const WRITE_ATTEMPTS: usize = 4;
@@ -139,7 +142,7 @@ impl Transport for VendorChannel {
     /// but the mode chunk is among the first two and arrives.
     fn read_mode_chunk(&mut self) -> Result<ModeChunk, DeviceError> {
         let request = chunks::read_request().encode();
-        for attempt in 0..READ_ATTEMPTS {
+        for attempt in 0..MODE_READ_ATTEMPTS {
             self.drain()?;
             self.send(&request)?;
             let deadline = Instant::now() + REPLY_WINDOW;
