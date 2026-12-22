@@ -105,7 +105,7 @@ pub fn open(api: &HidApi, link: Link) -> Result<Box<dyn Transport>, DeviceError>
             Link::Bluetooth => Box::new(VendorChannel::new(dev, true)),
             Link::Wired => Box::new(WiredChannel::new(dev)),
         };
-        match transport.read_block() {
+        match transport.read_mode_chunk() {
             Ok(_) => return Ok(transport),
             Err(err) => debug!(?link, %err, "candidate interface did not answer"),
         }

@@ -1,4 +1,5 @@
-use f75_protocol::{BlockError, ConfigBlock, Mode};
+use f75_protocol::config_block::MODE_CHUNK_START;
+use f75_protocol::{BlockError, Mode, ModeChunk};
 use tracing::info;
 
 use crate::error::DeviceError;
@@ -12,17 +13,18 @@ pub enum Outcome {
 }
 
 pub fn read_mode(transport: &mut impl Transport) -> Result<Option<Mode>, DeviceError> {
-    Ok(transport.read_block()?.mode())
+    Ok(transport.read_mode_chunk()?.mode())
 }
 
-/// Read, change only the mode byte, write, read back. Writes nothing if the mode already
-/// matches, the current mode byte is unidentified, or `dry_run` is set.
+/// Read, change only the mode byte, write, read back; only the mode chunk is moved.
+/// Writes nothing if the mode already matches, the current mode byte is unidentified, or
+/// `dry_run` is set.
 pub fn set_mode(
     transport: &mut impl Transport,
     target: Mode,
     dry_run: bool,
 ) -> Result<Outcome, DeviceError> {
-    let current = transport.read_block()?;
+    let current = transport.read_mode_chunk()?;
     let from = current
         .mode()
         .ok_or(BlockError::UnknownMode(current.mode_byte()))?;
@@ -33,9 +35,15 @@ pub fn set_mode(
     if dry_run {
         return Ok(Outcome::WouldChange { from, to: target });
     }
-    transport.write_block(&next)?;
+    transport.write_mode_chunk(&next)?;
     let after = read_back(transport)?;
-    let diff = after.differing_offsets(&next);
+    let diff: Vec<usize> = after
+        .as_bytes()
+        .iter()
+        .zip(next.as_bytes())
+        .enumerate()
+        .filter_map(|(i, (a, b))| (a != b).then_some(MODE_CHUNK_START + i))
+        .collect();
     if !diff.is_empty() {
         return Err(DeviceError::VerifyFailed(diff));
     }
@@ -46,13 +54,13 @@ pub fn set_mode(
 const VERIFY_ATTEMPTS: usize = 3;
 
 /// The write already happened, so a lossy link must not turn it into a reported failure.
-fn read_back(transport: &mut impl Transport) -> Result<ConfigBlock, DeviceError> {
-    let mut last = transport.read_block();
+fn read_back(transport: &mut impl Transport) -> Result<ModeChunk, DeviceError> {
+    let mut last = transport.read_mode_chunk();
     for _ in 1..VERIFY_ATTEMPTS {
         if last.is_ok() {
             break;
         }
-        last = transport.read_block();
+        last = transport.read_mode_chunk();
     }
     last
 }
@@ -93,7 +101,7 @@ mod tests {
             self.writes += 1;
             self.stored = *block.as_bytes();
             if self.corrupt_on_write {
-                self.stored[5] ^= 0xff;
+                self.stored[20] ^= 0xff;
             }
             Ok(())
         }
@@ -155,7 +163,7 @@ mod tests {
         dev.corrupt_on_write = true;
         assert!(matches!(
             set_mode(&mut dev, Mode::Mac, false),
-            Err(DeviceError::VerifyFailed(d)) if d == vec![5]
+            Err(DeviceError::VerifyFailed(d)) if d == vec![20]
         ));
     }
 }

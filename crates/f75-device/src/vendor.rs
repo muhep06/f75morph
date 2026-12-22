@@ -3,9 +3,9 @@
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use f75_protocol::ConfigBlock;
-use f75_protocol::chunks::{self, BlockAssembler};
+use f75_protocol::chunks::{self, AssembleError, BlockAssembler};
 use f75_protocol::frame::{Command, FRAME_LEN, Frame, REPORT_ID};
+use f75_protocol::{ConfigBlock, ModeChunk};
 use hidapi::HidDevice;
 use tracing::debug;
 
@@ -19,6 +19,7 @@ const WRITE_ATTEMPTS: usize = 4;
 // Short gaps keep the wireless link free for key reports while we transfer.
 const CHUNK_GAP: Duration = Duration::from_millis(20);
 const SETTLE_AFTER_WRITE: Duration = Duration::from_millis(400);
+const REPLY_TAIL: Duration = Duration::from_millis(300);
 
 pub struct VendorChannel {
     dev: HidDevice,
@@ -129,6 +130,45 @@ impl Transport for VendorChannel {
                 });
             }
             sleep(CHUNK_GAP);
+        }
+        sleep(SETTLE_AFTER_WRITE);
+        Ok(())
+    }
+
+    /// Mac Bluetooth loses most of the block's chunks every time, always the same ones,
+    /// but the mode chunk is among the first two and arrives.
+    fn read_mode_chunk(&mut self) -> Result<ModeChunk, DeviceError> {
+        let request = chunks::read_request().encode();
+        for attempt in 0..READ_ATTEMPTS {
+            self.drain()?;
+            self.send(&request)?;
+            let deadline = Instant::now() + REPLY_WINDOW;
+            while let Some(frame) = self.next_frame(deadline)? {
+                if let Some(chunk) = chunks::mode_chunk_from(&frame) {
+                    // Let the rest of the reply pass so it cannot pose as a later echo.
+                    sleep(REPLY_TAIL);
+                    return Ok(chunk);
+                }
+            }
+            debug!(attempt, "mode chunk did not arrive");
+            sleep(CHUNK_GAP * 5);
+        }
+        Err(AssembleError::Missing(vec![usize::from(chunks::MODE_CHUNK_INDEX)]).into())
+    }
+
+    fn write_mode_chunk(&mut self, chunk: &ModeChunk) -> Result<(), DeviceError> {
+        let [mode, tail] = chunks::mode_write_frames(chunk)?;
+        if !self.write_chunk(&mode)? {
+            return Err(DeviceError::NoEcho {
+                index: mode.index(),
+            });
+        }
+        sleep(CHUNK_GAP);
+        // The tail echo is often lost on Bluetooth; the verify read catches real failures.
+        if !(self.write_chunk(&tail)? || self.allow_missing_tail) {
+            return Err(DeviceError::NoEcho {
+                index: tail.index(),
+            });
         }
         sleep(SETTLE_AFTER_WRITE);
         Ok(())
