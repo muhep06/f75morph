@@ -77,9 +77,9 @@ jobs:
       - name: Check the macOS signature
         if: runner.os == 'macOS'
         run: |
-          APP=target/universal-apple-darwin/release/bundle/macos/*.app
-          codesign --verify --deep --strict $APP
-          codesign -d -r- $APP 2>&1 | grep 'certificate leaf'
+          APP="target/universal-apple-darwin/release/bundle/macos/F75 Morph.app"
+          codesign --verify --deep --strict "$APP"
+          codesign -d -r- "$APP" 2>&1 | grep 'certificate leaf'
 
       - uses: actions/upload-artifact@v4
         with:
