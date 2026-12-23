@@ -19,7 +19,7 @@ use crate::error::AppError;
 /// Linux installs from a .deb, which the plugin does not update.
 pub const SUPPORTED: bool = cfg!(any(windows, target_os = "macos")) && !cfg!(debug_assertions);
 const FIRST_CHECK: Duration = Duration::from_secs(10);
-const CHECK_EVERY: Duration = Duration::from_secs(12 * 60 * 60);
+const CHECK_EVERY: Duration = Duration::from_hours(12);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
 #[serde(rename_all = "camelCase")]
