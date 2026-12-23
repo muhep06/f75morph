@@ -100,6 +100,17 @@ Command `0A`, payload `07`: "a setting changed". It carries no values and is the
 every mode; read the mode chunk to learn the new state. The frames of our own reads and
 writes arrive on the same channel.
 
+The receiver sends two more notices on the same channel, whether or not the host spoke:
+
+| Payload       | Meaning                                                              |
+| ------------- | -------------------------------------------------------------------- |
+| `02 01`       | the keyboard joined the receiver (e.g. switched back from Bluetooth) |
+| `02 00`       | the keyboard left the receiver                                       |
+| `05 xx yy`    | seen right after `02 01`; `xx` looks like the battery in percent (`5A` = 90), `yy` unknown. Unconfirmed, not used |
+
+The receiver stays plugged in while the keyboard moves between links, so the OS raises no
+device event; `02 01` is the only sign the keyboard is back.
+
 ## Cable
 
 One feature report, id `06`, 520 bytes long.
