@@ -10,6 +10,8 @@ const HEADER_LEN: usize = 5;
 const CHECKSUM_INDEX: usize = FRAME_LEN - 1;
 /// First payload byte of the `Notify` frame sent after an Fn shortcut changed a setting.
 const SETTINGS_CHANGED: u8 = 0x07;
+/// Sent by the receiver when the keyboard joins (`01`) or leaves (`00`) it.
+const KEYBOARD_LINK: u8 = 0x02;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
@@ -150,6 +152,18 @@ impl Frame {
     pub fn is_settings_changed(&self) -> bool {
         self.command() == Some(Command::Notify) && self.payload().first() == Some(&SETTINGS_CHANGED)
     }
+
+    /// `Some(true)` when the receiver says the keyboard joined it, `Some(false)` when it left.
+    #[must_use]
+    pub fn keyboard_linked(&self) -> Option<bool> {
+        if self.command() != Some(Command::Notify) {
+            return None;
+        }
+        match self.payload() {
+            [KEYBOARD_LINK, state, ..] => Some(*state != 0),
+            _ => None,
+        }
+    }
 }
 
 fn checksum(frame: &[u8; FRAME_LEN]) -> u8 {
@@ -217,5 +231,21 @@ mod tests {
         fn decode_never_panics(bytes in proptest::collection::vec(any::<u8>(), 0..40)) {
             let _ = Frame::decode(&bytes);
         }
+    }
+
+    fn notice(payload: &[u8]) -> Frame {
+        let mut bytes = [0u8; FRAME_LEN];
+        bytes[..5].copy_from_slice(&[0x13, 0x0a, 0x01, 0x00, 0x04]);
+        bytes[5..5 + payload.len()].copy_from_slice(payload);
+        bytes[CHECKSUM_INDEX] = checksum(&bytes);
+        Frame::decode(&bytes).expect("valid frame")
+    }
+
+    #[test]
+    fn the_receiver_reports_the_keyboard_joining_and_leaving() {
+        assert_eq!(notice(&[0x02, 0x01]).keyboard_linked(), Some(true));
+        assert_eq!(notice(&[0x02, 0x00]).keyboard_linked(), Some(false));
+        assert_eq!(notice(&[0x05, 0x5a, 0x01]).keyboard_linked(), None);
+        assert!(!notice(&[0x02, 0x01]).is_settings_changed());
     }
 }
