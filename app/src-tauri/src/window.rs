@@ -7,6 +7,9 @@ pub const LABEL: &str = "settings";
 
 pub struct Material(pub bool);
 
+#[cfg(target_os = "macos")]
+const POPOVER_RADIUS: f64 = 12.0;
+
 pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::default())
         .title("F75 Morph")
@@ -15,11 +18,13 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         .maximizable(false)
         .visible(false)
         .center();
-    // On macOS the content runs up under the traffic lights, as in native apps.
+    // On macOS it drops down from the menu bar icon, like the system's own menu bar items.
     #[cfg(target_os = "macos")]
     let builder = builder
-        .title_bar_style(tauri::TitleBarStyle::Overlay)
-        .hidden_title(true);
+        .decorations(false)
+        .always_on_top(true)
+        .visible_on_all_workspaces(true)
+        .shadow(true);
     #[cfg(any(windows, target_os = "macos"))]
     let builder = builder
         .transparent(true)
@@ -44,8 +49,8 @@ fn apply<R: Runtime>(window: &WebviewWindow<R>) -> bool {
         apply_vibrancy(
             window,
             NSVisualEffectMaterial::WindowBackground,
-            Some(NSVisualEffectState::FollowsWindowActiveState),
-            None,
+            Some(NSVisualEffectState::Active),
+            Some(POPOVER_RADIUS),
         )
         .is_ok()
     }

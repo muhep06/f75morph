@@ -6,6 +6,8 @@ mod core;
 mod dto;
 mod error;
 mod i18n;
+#[cfg(target_os = "macos")]
+mod popover;
 mod remapper;
 mod settings;
 mod tray;
@@ -64,7 +66,12 @@ pub fn run() -> Result<(), tauri::Error> {
                 .args([HIDDEN_ARG])
                 .build(),
         )
-        .invoke_handler(builder.invoke_handler())
+        .invoke_handler(builder.invoke_handler());
+    #[cfg(target_os = "macos")]
+    let app = app
+        .plugin(tauri_plugin_positioner::init())
+        .manage(popover::HiddenAt::default());
+    let app = app
         .setup(move |app| {
             // A tray app: no Dock icon, also while the window is open.
             #[cfg(target_os = "macos")]
@@ -78,6 +85,13 @@ pub fn run() -> Result<(), tauri::Error> {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
+            }
+            #[cfg(target_os = "macos")]
+            if let (WindowEvent::Focused(false), Some(w)) = (
+                event,
+                window.app_handle().get_webview_window(window.label()),
+            ) {
+                popover::hide(&w);
             }
         })
         .build(tauri::generate_context!())?;

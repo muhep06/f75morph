@@ -110,12 +110,17 @@ pub fn build<R: Runtime>(
         .tooltip(t.tooltip(state))
         .on_menu_event(|app, event| on_menu_event(app, &event))
         .on_tray_icon_event(|tray, event| {
+            #[cfg(target_os = "macos")]
+            crate::popover::on_tray_event(tray.app_handle(), &event);
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
                 ..
             } = event
             {
+                #[cfg(target_os = "macos")]
+                crate::popover::toggle(tray.app_handle());
+                #[cfg(not(target_os = "macos"))]
                 core::show_settings(tray.app_handle());
             }
         });

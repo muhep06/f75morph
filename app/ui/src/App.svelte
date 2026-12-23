@@ -17,7 +17,7 @@
   const store = new DeviceStore();
   const access = new AccessStore();
   const keymap = new KeyMapStore();
-  /** The window's title bar is merged into the content there; see window.rs. */
+  /** There the window drops down from the menu bar with no title bar; see window.rs. */
   const mac = navigator.userAgent.includes('Mac OS X');
   const errorText = $derived(store.error ? format(t.error, { message: store.error.message }) : '');
   const keymapErrorText = $derived(
@@ -33,7 +33,7 @@
 </script>
 
 {#if mac}
-  <div class="titlebar" data-tauri-drag-region>{t.title}</div>
+  <div class="titlebar">{t.title}</div>
 {/if}
 
 {#if access.blocked}
