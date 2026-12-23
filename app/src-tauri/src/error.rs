@@ -16,6 +16,7 @@ pub enum ErrorCode {
     Autostart,
     WorkerStopped,
     KeyMapping,
+    Update,
 }
 
 impl AppError {
@@ -36,6 +37,13 @@ impl AppError {
     pub fn key_mapping(err: impl std::fmt::Display) -> Self {
         Self {
             code: ErrorCode::KeyMapping,
+            message: err.to_string(),
+        }
+    }
+
+    pub fn update(err: impl std::fmt::Display) -> Self {
+        Self {
+            code: ErrorCode::Update,
             message: err.to_string(),
         }
     }

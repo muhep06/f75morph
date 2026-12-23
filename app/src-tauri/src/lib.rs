@@ -11,6 +11,7 @@ mod popover;
 mod remapper;
 mod settings;
 mod tray;
+mod updater;
 mod window;
 mod worker;
 
@@ -50,9 +51,11 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::input_access,
             commands::request_input_access,
             commands::restart_app,
+            commands::get_update,
+            commands::install_update,
             window::window_material,
         ])
-        .events(collect_events![dto::DeviceState])
+        .events(collect_events![dto::DeviceState, updater::UpdateInfo])
 }
 
 pub fn run() -> Result<(), tauri::Error> {
@@ -66,6 +69,7 @@ pub fn run() -> Result<(), tauri::Error> {
                 .args([HIDDEN_ARG])
                 .build(),
         )
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(builder.invoke_handler());
     #[cfg(target_os = "macos")]
     let app = app.manage(popover::HiddenAt::default());
@@ -146,6 +150,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     window::create(app)?;
     let autostart = core::autostart(app).unwrap_or(false);
     tray::build(app, &initial, autostart)?;
+    updater::start(app);
     if !std::env::args().any(|a| a == HIDDEN_ARG) {
         // The menu bar icon has no place on screen until the run loop lays it out, and the
         // window opens below it.

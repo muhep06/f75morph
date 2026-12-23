@@ -21,6 +21,8 @@
     "allow-window-material",
     "allow-input-access",
     "allow-request-input-access",
-    "allow-restart-app"
+    "allow-restart-app",
+    "allow-get-update",
+    "allow-install-update"
   ]
 }

@@ -10,6 +10,7 @@ use crate::access::{self, InputAccess};
 use crate::core::{self, Core};
 use crate::dto::{DeviceState, KeyMappingDto, ModeDto};
 use crate::error::AppError;
+use crate::updater::{self, UpdateInfo};
 
 #[tauri::command]
 pub fn get_state(core: State<'_, Core>) -> DeviceState {
@@ -66,6 +67,16 @@ pub fn input_access() -> InputAccess {
 pub fn request_input_access() -> InputAccess {
     access::request();
     access::check()
+}
+
+#[tauri::command]
+pub fn get_update(app: AppHandle) -> Option<UpdateInfo> {
+    updater::available(&app)
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<(), AppError> {
+    updater::install(&app).await
 }
 
 /// macOS applies a newly granted Input Monitoring permission only to a fresh process.

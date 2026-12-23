@@ -12,6 +12,8 @@ const COMMANDS: &[&str] = &[
     "input_access",
     "request_input_access",
     "restart_app",
+    "get_update",
+    "install_update",
 ];
 
 fn main() {

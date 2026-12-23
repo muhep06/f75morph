@@ -20,12 +20,15 @@ export const commands = {
 	requestInputAccess: (options?: InvokeOptions) => __TAURI_INVOKE<InputAccess>("request_input_access", undefined, options),
 	/** macOS applies a newly granted Input Monitoring permission only to a fresh process. */
 	restartApp: (options?: InvokeOptions) => __TAURI_INVOKE<void>("restart_app", undefined, options),
+	getUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo | null>("get_update", undefined, options),
+	installUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<null>("install_update", undefined, options),
 	windowMaterial: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("window_material", undefined, options),
 };
 
 /** Events */
 export const events = {
 	deviceState: makeEvent<DeviceState_Serialize, DeviceState_Deserialize>("device://state"),
+	updateInfo: makeEvent<UpdateInfo, UpdateInfo>("update-info"),
 };
 
 /** Built-in Tauri events */
@@ -94,7 +97,7 @@ export type DeviceState_Serialize = {
 	problem: Problem | null,
 };
 
-export type ErrorCode = "settings" | "autostart" | "workerStopped" | "keyMapping";
+export type ErrorCode = "settings" | "autostart" | "workerStopped" | "keyMapping" | "update";
 
 export type InputAccess = "granted" | "denied" | 
 /**  Never asked yet; requesting shows the system prompt. */
@@ -118,6 +121,10 @@ export type Problem =
 "notAnswering" | 
 /**  Gave up, or a manual request found nothing that answered. */
 "unreachable";
+
+export type UpdateInfo = {
+	version: string,
+};
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

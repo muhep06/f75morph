@@ -32,6 +32,18 @@
         },
         "postInstallScript": "../../packaging/linux/postinst"
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA3QkY0NjgzN0Q2RUIwMkIKUldRcnNHNTlnMGEvQnlaZk5ibXpxUFg1RDZzM2h4Z2M2TUNHc2g1a1ZFWUtRODJWUEVGdDA4Q20K",
+      "endpoints": [
+        "https://github.com/muhep06/f75morph/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
