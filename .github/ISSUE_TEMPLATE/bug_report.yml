@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: System version and F75 Morph version
+      placeholder: macOS 15.2, F75 Morph 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: link
+    attributes:
+      label: Connection
+      multiple: true
+      options: [2.4 GHz receiver, Bluetooth, USB cable]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The end of the log file. Windows: `%LOCALAPPDATA%\io.github.f75morph\logs\f75morph.log`,
+        macOS: `~/Library/Logs/io.github.f75morph/f75morph.log`,
+        Linux: `~/.local/share/io.github.f75morph/logs/f75morph.log`.
+      render: text
