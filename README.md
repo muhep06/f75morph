@@ -34,6 +34,13 @@ your Mac expects them, and the Windows key works again on the PC.
 
 Builds for macOS (Apple Silicon and Intel), Windows (x64) and Debian or Ubuntu (x64).
 
+<p align="center">
+  <img src="docs/assets/screenshot-macos.png" alt="F75 Morph in the macOS menu bar: keyboard on Bluetooth, in Mac mode" width="330">
+  &nbsp;
+  <img src="docs/assets/screenshot-windows.png" alt="F75 Morph on Windows: the same keyboard on Bluetooth, in Windows mode" width="300">
+</p>
+<p align="center"><sub>The same keyboard: Mac mode on the Mac, Windows mode on the PC.</sub></p>
+
 ## How it works
 
 | 1. You switch | 2. F75 Morph notices | 3. The mode follows |
