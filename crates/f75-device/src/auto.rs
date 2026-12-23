@@ -12,7 +12,7 @@ use crate::discovery::{Link, find, hid_api, open};
 use crate::error::DeviceError;
 use crate::hotplug::HotplugEvent;
 use crate::mode::{Outcome, read_mode, set_mode};
-use crate::notify::Listeners;
+use crate::notify::{Listeners, Notice};
 
 /// Lets a quick Fn+E, Fn+W settle into one read.
 const NOTICE_DELAY: Duration = Duration::from_millis(300);
@@ -156,6 +156,9 @@ where
         let Ok(api) = hid_api() else { return };
         for found in find(&api) {
             self.connected.insert(found.link);
+            if found.link == Link::Receiver {
+                self.listeners.ensure(Link::Receiver);
+            }
         }
         self.schedule_all(Instant::now());
     }
@@ -164,6 +167,11 @@ where
         match control {
             Control::Device(HotplugEvent::Arrived(link)) => {
                 self.connected.insert(link);
+                // The receiver says when the keyboard comes and goes, even while it stays
+                // plugged in, so listen to it from the start.
+                if link == Link::Receiver {
+                    self.listeners.ensure(link);
+                }
                 self.schedule(link, Instant::now() + self.config.settle);
             }
             // Each HID collection reports its own removal; announce the link only once,
@@ -302,14 +310,33 @@ where
     }
 
     fn poll_notices(&mut self) {
-        let changed = self.listeners.poll();
-        let now = Instant::now();
-        if now < self.quiet_until {
-            return;
+        for (link, notice) in self.listeners.poll() {
+            self.on_notice(link, notice);
         }
-        for link in changed {
-            debug!(?link, "keyboard reported a settings change");
-            self.observe.insert(link, now + NOTICE_DELAY);
+    }
+
+    fn on_notice(&mut self, link: Link, notice: Notice) {
+        let now = Instant::now();
+        match notice {
+            // Our own reads and writes echo as settings changes.
+            Notice::SettingsChanged if now < self.quiet_until => {}
+            Notice::SettingsChanged => {
+                debug!(?link, "keyboard reported a settings change");
+                self.observe.insert(link, now + NOTICE_DELAY);
+            }
+            Notice::Linked(true) => {
+                info!(?link, "keyboard joined the receiver");
+                self.schedule(link, now + self.config.settle);
+            }
+            Notice::Linked(false) => {
+                info!(?link, "keyboard left the receiver");
+                self.pending.remove(&link);
+                self.observe.remove(&link);
+                if self.last_good == Some(link) {
+                    self.last_good = None;
+                }
+                (self.on_status)(Status::Disconnected(link));
+            }
         }
     }
 
@@ -440,5 +467,15 @@ mod tests {
         }
         assert_eq!(*calls.borrow(), vec![Link::Receiver, Link::Bluetooth]);
         assert!(service.pending.is_empty());
+    }
+
+    #[test]
+    fn the_receiver_saying_the_keyboard_is_back_schedules_it() {
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let mut service = service(calls);
+        service.on_notice(Link::Receiver, Notice::Linked(true));
+        assert!(service.pending.contains_key(&Link::Receiver));
+        service.on_notice(Link::Receiver, Notice::Linked(false));
+        assert!(!service.pending.contains_key(&Link::Receiver));
     }
 }
