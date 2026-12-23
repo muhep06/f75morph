@@ -8,18 +8,24 @@
   import SwitchButtons from './lib/components/SwitchButtons.svelte';
   import Switch from './lib/components/Switch.svelte';
   import Toast from './lib/components/Toast.svelte';
+  import UpdateCard from './lib/components/UpdateCard.svelte';
   import { format, pickMessages } from './lib/i18n';
   import { AccessStore } from './lib/stores/access.svelte';
   import { DeviceStore } from './lib/stores/device.svelte';
   import { KeyMapStore } from './lib/stores/keymap.svelte';
+  import { UpdateStore } from './lib/stores/update.svelte';
 
   const t = pickMessages(navigator.language);
   const store = new DeviceStore();
   const access = new AccessStore();
   const keymap = new KeyMapStore();
+  const updates = new UpdateStore();
   /** There the window drops down from the menu bar with no title bar; see window.rs. */
   const mac = navigator.userAgent.includes('Mac OS X');
   const errorText = $derived(store.error ? format(t.error, { message: store.error.message }) : '');
+  const updateErrorText = $derived(
+    updates.error ? format(t.error, { message: updates.error.message }) : '',
+  );
   const keymapErrorText = $derived(
     keymap.error ? format(t.error, { message: keymap.error.message }) : '',
   );
@@ -29,6 +35,7 @@
     void store.init();
     void access.init();
     void keymap.init();
+    void updates.init();
   });
 </script>
 
@@ -42,6 +49,14 @@
   </main>
 {:else if access.atStart}
   <main class={{ mac }}>
+    {#if updates.update}
+      <UpdateCard
+        update={updates.update}
+        {t}
+        installing={updates.installing}
+        oninstall={updates.install}
+      />
+    {/if}
     <StatusCard state={store.state} {t} refreshing={store.refreshing} onrefresh={store.refresh} />
 
     <section class="card">
@@ -103,6 +118,14 @@
     message={keymapErrorText}
     action={{ label: t.retry, run: keymap.retry }}
     close={{ label: t.close, run: keymap.dismiss }}
+  />
+{/if}
+
+{#if updates.error}
+  <Toast
+    message={updateErrorText}
+    action={{ label: t.retry, run: updates.install }}
+    close={{ label: t.close, run: updates.dismiss }}
   />
 {/if}
 

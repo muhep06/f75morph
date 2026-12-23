@@ -20,6 +20,11 @@ export const en = {
   switchNow: 'Switch now',
   applying: 'Applying…',
   autostart: 'Start at login',
+  update: {
+    ready: 'F75 Morph {version} is ready.',
+    install: 'Update and restart',
+    installing: 'Updating…',
+  },
   keymap: {
     heading: 'Key mapping',
     enabled: 'Remap a key',

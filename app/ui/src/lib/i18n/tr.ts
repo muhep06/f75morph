@@ -22,6 +22,11 @@ export const tr: Messages = {
   switchNow: 'Şimdi geç',
   applying: 'Uygulanıyor…',
   autostart: 'Açılışta başlat',
+  update: {
+    ready: 'F75 Morph {version} hazır.',
+    install: 'Güncelle ve yeniden başlat',
+    installing: 'Güncelleniyor…',
+  },
   keymap: {
     heading: 'Tuş eşlemesi',
     enabled: 'Bir tuşu başka tuş gibi kullan',

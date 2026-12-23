@@ -8,9 +8,10 @@ import {
   type KeyDto,
   type KeyMappingDto,
   type ModeDto,
+  type UpdateInfo,
 } from './bindings';
 
-export type { AppError, DeviceState, InputAccess, KeyDto, KeyMappingDto, ModeDto };
+export type { AppError, DeviceState, InputAccess, KeyDto, KeyMappingDto, ModeDto, UpdateInfo };
 export type { LinkDto, Problem } from './bindings';
 
 function isAppError(value: unknown): value is AppError {
@@ -37,6 +38,10 @@ export const device = {
   inputAccess: (): Promise<InputAccess> => commands.inputAccess(),
   requestInputAccess: (): Promise<InputAccess> => commands.requestInputAccess(),
   restart: (): Promise<void> => commands.restartApp(),
+  getUpdate: (): Promise<UpdateInfo | null> => commands.getUpdate(),
+  installUpdate: (): Promise<null> => commands.installUpdate(),
+  onUpdate: (handler: (update: UpdateInfo) => void): Promise<UnlistenFn> =>
+    events.updateInfo.listen((event) => handler(event.payload)),
   onState: (handler: (state: DeviceState) => void): Promise<UnlistenFn> =>
     events.deviceState.listen((event) => handler(event.payload as DeviceState)),
 };
