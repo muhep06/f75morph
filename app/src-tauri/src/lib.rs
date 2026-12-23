@@ -66,6 +66,9 @@ pub fn run() -> Result<(), tauri::Error> {
         )
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
+            // A tray app: no Dock icon, also while the window is open.
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             builder.mount_events(app)?;
             setup(app.handle())?;
             Ok(())
