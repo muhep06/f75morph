@@ -11,9 +11,9 @@ the app's log:
 
 | System | Log file |
 | --- | --- |
-| Windows | `%LOCALAPPDATA%\io.github.f75morph\logs\f75morph.log` |
-| macOS | `~/Library/Logs/io.github.f75morph/f75morph.log` |
-| Linux | `~/.local/share/io.github.f75morph/logs/f75morph.log` |
+| Windows | `%LOCALAPPDATA%\com.muhep.f75morph\logs\f75morph.log` |
+| macOS | `~/Library/Logs/com.muhep.f75morph/f75morph.log` |
+| Linux | `~/.local/share/com.muhep.f75morph/logs/f75morph.log` |
 
 The log never contains what you type, but look it over before you attach it.
 

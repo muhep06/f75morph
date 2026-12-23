@@ -36,7 +36,7 @@ body:
     attributes:
       label: Log
       description: |
-        The end of the log file. Windows: `%LOCALAPPDATA%\io.github.f75morph\logs\f75morph.log`,
-        macOS: `~/Library/Logs/io.github.f75morph/f75morph.log`,
-        Linux: `~/.local/share/io.github.f75morph/logs/f75morph.log`.
+        The end of the log file. Windows: `%LOCALAPPDATA%\com.muhep.f75morph\logs\f75morph.log`,
+        macOS: `~/Library/Logs/com.muhep.f75morph/f75morph.log`,
+        Linux: `~/.local/share/com.muhep.f75morph/logs/f75morph.log`.
       render: text
