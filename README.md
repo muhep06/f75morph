@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="F75 Morph: the AULA F75 switches to Windows mode on the PC and to Mac mode on the Mac" width="100%">
+  <img src="docs/assets/banner.svg" alt="F75 Morph: automatic Windows and Mac mode switching for the AULA F75 mechanical keyboard" width="100%">
 </p>
 
 <p align="center">
@@ -17,10 +17,12 @@
   <a href="#faq">FAQ</a>
 </p>
 
-The AULA F75 has a Windows mode and a Mac mode, and you switch between them with
-<kbd>Fn</kbd>+<kbd>W</kbd> and <kbd>Fn</kbd>+<kbd>E</kbd>. Share one keyboard between a PC and a
-Mac and you press them all day. **F75 Morph** is a small tray app that does it for you:
-whichever computer the keyboard is talking to, it gets that computer's mode.
+The AULA F75 mechanical keyboard has a Windows mode and a Mac mode, and you switch between them
+by hand with <kbd>Fn</kbd>+<kbd>W</kbd> and <kbd>Fn</kbd>+<kbd>E</kbd>. Share one keyboard
+between a PC and a Mac, through a KVM switch, the 2.4 GHz receiver or Bluetooth, and you press
+them all day. **F75 Morph** is a small tray and menu bar app that does it for you: whichever
+computer the keyboard is talking to, it gets that computer's mode. Command and Option land where
+your Mac expects them, and the Windows key works again on the PC.
 
 ## Download
 
@@ -141,10 +143,37 @@ lighting. How it talks to the keyboard is described in [docs/protocol.md](docs/p
 </details>
 
 <details>
+<summary><b>The Windows key does nothing, or Alt and Win are swapped</b></summary>
+
+The keyboard is in the wrong mode. Mac mode swaps the left Win and Alt keys into Command and
+Option, so on a PC the Windows key stops working. Press <kbd>Fn</kbd>+<kbd>W</kbd> for Windows
+or <kbd>Fn</kbd>+<kbd>E</kbd> for Mac, or let F75 Morph do it each time you switch.
+</details>
+
+<details>
+<summary><b>Is this a driver? Can it change the lighting?</b></summary>
+
+No. The official AULA driver is Windows-only and handles lighting, macros and the key map.
+F75 Morph does one thing, on Windows, macOS and Linux: keep the mode right. It works next to
+the official driver.
+</details>
+
+<details>
 <summary><b>Which mode does Linux get?</b></summary>
 
 Windows by default; pick another in the window. Linux uses the same keys as Windows.
 </details>
+
+## Supported keyboards
+
+| Keyboard | Connections | Status |
+| --- | --- | --- |
+| AULA F75 (tri-mode: 2.4 GHz, Bluetooth, USB-C) | all three | tested |
+| AULA F75 Pro, F75 Max, EPOMAKER x AULA F75 and other variants | | untested |
+
+Other variants may use other USB ids or settings. If you have one, a
+[bug report](https://github.com/muhep06/f75morph/issues/new/choose) with the output of
+`f75morph list` helps add it.
 
 ## License
 
