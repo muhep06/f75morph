@@ -36,8 +36,5 @@ specta-typescript = "0.0.16"
 sys-locale = "0.3"
 window-vibrancy = "0.8"
 
-[target.'cfg(target_os = "macos")'.dependencies]
-tauri-plugin-positioner = { version = "2", features = ["tray-icon"] }
-
 [lints]
 workspace = true

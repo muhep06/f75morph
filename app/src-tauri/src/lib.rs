@@ -68,9 +68,7 @@ pub fn run() -> Result<(), tauri::Error> {
         )
         .invoke_handler(builder.invoke_handler());
     #[cfg(target_os = "macos")]
-    let app = app
-        .plugin(tauri_plugin_positioner::init())
-        .manage(popover::HiddenAt::default());
+    let app = app.manage(popover::HiddenAt::default());
     let app = app
         .setup(move |app| {
             // A tray app: no Dock icon, also while the window is open.
@@ -149,6 +147,18 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let autostart = core::autostart(app).unwrap_or(false);
     tray::build(app, &initial, autostart)?;
     if !std::env::args().any(|a| a == HIDDEN_ARG) {
+        // The menu bar icon has no place on screen until the run loop lays it out, and the
+        // window opens below it.
+        #[cfg(target_os = "macos")]
+        {
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                let main = handle.clone();
+                let _ = handle.run_on_main_thread(move || core::show_settings(&main));
+            });
+        }
+        #[cfg(not(target_os = "macos"))]
         core::show_settings(app);
     }
     Ok(())

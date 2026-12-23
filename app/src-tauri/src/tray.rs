@@ -4,6 +4,8 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, Tray
 use tauri::{AppHandle, Manager, Runtime};
 use tracing::warn;
 
+pub const TRAY_ID: &str = "main";
+
 use crate::core;
 use crate::dto::{DeviceState, ModeDto};
 use crate::i18n;
@@ -104,14 +106,12 @@ pub fn build<R: Runtime>(
         ],
     )?;
 
-    let builder = TrayIconBuilder::with_id("main")
+    let builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
         .show_menu_on_left_click(false)
         .tooltip(t.tooltip(state))
         .on_menu_event(|app, event| on_menu_event(app, &event))
         .on_tray_icon_event(|tray, event| {
-            #[cfg(target_os = "macos")]
-            crate::popover::on_tray_event(tray.app_handle(), &event);
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
