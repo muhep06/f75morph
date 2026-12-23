@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            args: --target universal-apple-darwin --bundles app,dmg
+            args: --target universal-apple-darwin --bundles app
             files: target/universal-apple-darwin/release/bundle/dmg/*.dmg
           - os: windows-latest
             args: --bundles nsis
@@ -80,6 +80,21 @@ jobs:
           APP="target/universal-apple-darwin/release/bundle/macos/F75 Morph.app"
           codesign --verify --deep --strict "$APP"
           codesign -d -r- "$APP" 2>&1 | grep 'certificate leaf'
+
+      # Only the app is signed. macOS stops a signed but not notarized disk image with
+      # its own warning, before the one for the app; an unsigned image just opens.
+      - name: Disk image
+        if: runner.os == 'macOS'
+        run: |
+          VERSION=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          BUNDLE=target/universal-apple-darwin/release/bundle
+          STAGE="$RUNNER_TEMP/dmg"
+          mkdir -p "$STAGE" "$BUNDLE/dmg"
+          cp -R "$BUNDLE/macos/F75 Morph.app" "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "F75 Morph" -srcfolder "$STAGE" -format UDZO \
+            "$BUNDLE/dmg/F75 Morph_${VERSION}_universal.dmg"
+          if codesign -dv "$BUNDLE/dmg/"*.dmg 2>/dev/null; then exit 1; fi
 
       - uses: actions/upload-artifact@v4
         with:
