@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" role="img" aria-label="F75 Morph: the AULA F75 switches to Windows mode on the PC and to Mac mode on the Mac when a KVM moves it">
+  <defs>
+    <clipPath id="l"><rect width="256" height="512"/></clipPath>
+    <clipPath id="r"><rect x="256" width="256" height="512"/></clipPath>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#4cc2ff"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+  <rect width="1280" height="440" rx="28" fill="#151a24"/>
+
+  <g transform="translate(72 64) scale(0.2)">
+    <rect x="32" y="32" width="448" height="448" rx="112" fill="#1e2532" stroke="#fff" stroke-opacity="0.12" stroke-width="8"/>
+    <rect x="80" y="56" width="352" height="328" rx="80" fill="#2a3347"/>
+    <g fill="none" stroke-width="44">
+      <polyline clip-path="url(#l)" points="168 312 168 152 256 240" stroke="#f2f4f8" stroke-linecap="square"/>
+      <polyline clip-path="url(#r)" points="168 312 168 152 256 240 344 152 344 312" stroke="#4cc2ff" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+  <text x="196" y="118" fill="#f2f4f8" font-size="56" font-weight="700" letter-spacing="-1">F75 Morph</text>
+  <text x="198" y="158" fill="#aab4c5" font-size="24">Your AULA F75 follows your KVM.</text>
+
+  <g transform="translate(72 220)">
+    <rect width="360" height="160" rx="18" fill="#1b2130" stroke="#2f394d" stroke-width="2"/>
+    <g transform="translate(28 28)" fill="none" stroke="#f2f4f8" stroke-width="3" stroke-linecap="round">
+      <rect x="0" y="0" width="52" height="36" rx="4"/><path d="M14 50h24M26 36v14"/>
+    </g>
+    <text x="100" y="62" fill="#f2f4f8" font-size="26" font-weight="600">Windows PC</text>
+    <rect x="28" y="100" width="132" height="36" rx="8" fill="#2a3347"/>
+    <text x="94" y="125" fill="#f2f4f8" font-size="18" text-anchor="middle" class="mono">WIN mode</text>
+  </g>
+
+  <g transform="translate(460 220)">
+    <line x1="10" y1="58" x2="350" y2="58" stroke="#4cc2ff" stroke-width="3" marker-end="url(#a)"/>
+    <line x1="350" y1="102" x2="10" y2="102" stroke="#f2f4f8" stroke-width="3" stroke-opacity="0.7" marker-end="url(#a)"/>
+    <text x="180" y="40" fill="#4cc2ff" font-size="16" letter-spacing="3" text-anchor="middle" class="mono">KVM · 2.4 GHz · BLUETOOTH</text>
+    <text x="180" y="140" fill="#aab4c5" font-size="17" text-anchor="middle">mode follows within seconds, no keys pressed</text>
+  </g>
+
+  <g transform="translate(848 220)">
+    <rect width="360" height="160" rx="18" fill="#1b2130" stroke="#4cc2ff" stroke-width="2"/>
+    <g transform="translate(28 28)" fill="none" stroke="#4cc2ff" stroke-width="3" stroke-linecap="round">
+      <rect x="4" y="0" width="44" height="32" rx="4"/><path d="M0 44h52"/>
+    </g>
+    <text x="100" y="62" fill="#f2f4f8" font-size="26" font-weight="600">Mac</text>
+    <rect x="28" y="100" width="132" height="36" rx="8" fill="#4cc2ff"/>
+    <text x="94" y="125" fill="#151a24" font-size="18" text-anchor="middle" font-weight="600" class="mono">MAC mode</text>
+  </g>
+</svg>
