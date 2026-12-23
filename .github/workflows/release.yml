@@ -120,6 +120,8 @@ jobs:
         working-directory: dist
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          find . -mindepth 2 -type f -exec mv -n {} . \;
+          find . -mindepth 1 -type d -empty -delete
           for f in *; do mv -n "$f" "${f// /-}"; done
           mv F75-Morph.app.tar.gz "F75-Morph_${VERSION}_universal.app.tar.gz"
           mv F75-Morph.app.tar.gz.sig "F75-Morph_${VERSION}_universal.app.tar.gz.sig"
