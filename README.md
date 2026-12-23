@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-0969da" alt="Platforms: Windows, macOS, Linux">
   <a href="https://github.com/muhep06/f75morph/releases/latest"><img src="https://img.shields.io/github/v/release/muhep06/f75morph?color=1a7f37" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0969da" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-0969da" alt="GPL-3.0 license"></a>
   <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-b7410e" alt="Built with Rust and Tauri">
 </p>
 
@@ -148,5 +148,6 @@ Windows by default; pick another in the window. Linux uses the same keys as Wind
 
 ## License
 
-[MIT](LICENSE). F75 Morph is an unofficial project and is not affiliated with or endorsed by
-AULA.
+[GPL-3.0-or-later](LICENSE): you may use, change and share F75 Morph, and software built on
+its code must be released under the same license, with its source. F75 Morph is an unofficial
+project and is not affiliated with or endorsed by AULA.

@@ -165,7 +165,8 @@ Prefer well-maintained crates (`windows`, `io-kit-sys`, `udev`) over raw FFI.
 ## 11. Dependencies
 
 - Add a crate only when it saves real work; prefer widely used, maintained crates.
-- `cargo deny` checks licenses (MIT/Apache-2.0/BSD compatible) and advisories in CI.
+- `cargo deny` checks licenses (compatible with GPL-3.0: MIT, Apache-2.0, BSD, MPL-2.0…) and
+  advisories in CI.
 - `Cargo.lock` is committed (this is an application).
 
 ## 12. Git and CI
