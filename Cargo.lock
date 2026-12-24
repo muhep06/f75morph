@@ -1068,7 +1068,7 @@ dependencies = [
 
 [[package]]
 name = "f75-device"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "core-foundation-sys",
  "f75-protocol",
@@ -1080,7 +1080,7 @@ dependencies = [
 
 [[package]]
 name = "f75-protocol"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "proptest",
  "thiserror 2.0.24",
@@ -1088,7 +1088,7 @@ dependencies = [
 
 [[package]]
 name = "f75morph-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "f75-device",
  "f75-protocol",
@@ -1112,7 +1112,7 @@ dependencies = [
 
 [[package]]
 name = "f75morph-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",
