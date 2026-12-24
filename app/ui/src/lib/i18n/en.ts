@@ -14,7 +14,7 @@ export const en = {
   mode: { windows: 'Windows', mac: 'Mac', android: 'Android' },
   target: {
     heading: 'This computer is',
-    hint: 'The keyboard is switched to this mode whenever it connects here.',
+    hint: 'Set every time the keyboard connects here.',
   },
   auto: 'Automatic mode',
   switchNow: 'Switch now',
